@@ -250,18 +250,13 @@ All screenshots are in `docs/week13/evidence/`.
 | --- | --- |
 | `01-list.png` | Employee list, "Showing 5 of 15 employees.", Page 1 of 3, Previous disabled |
 | `02-detail.png` | Detail panel for Mario Gutierrez (id 1) loaded from the API |
+| `03-network.png` | DevTools → Network → `Fetch/XHR` → `/api/employees?page=0&size=5` → **Response**, showing the `content` array |
+| `04-sql-crosscheck.png` | Employee id 1 in three places: browser detail (`$107,500.00`), `GET /api/employees/1` JSON (`107500.00`), and the `SELECT … FROM v_employee_salary` row (`107500.00`, `drift 0.00`), with `git branch` showing `week13` |
 | `05-empty.png` | IT department filter, "No employees match this department.", Page 0 of 0 |
 | `06-not-found.png` | "No employee exists with ID 9999." from a real `404` |
 
-**Still to capture by hand** (the domain rename invalidated the old product
-screenshots, and these two need a real DevTools panel / a second window):
-
-| File | What to show |
-| --- | --- |
-| `03-network.png` | DevTools → Network → `Fetch/XHR` → the `/api/employees?page=0&size=5` request → **Response** tab, showing the `content` array |
-| `04-sql-crosscheck.png` | The same employee id in three places: browser detail panel, `GET /api/employees/{id}` JSON, and the `SELECT` result from `v_employee_salary` — with `git branch` showing `week13` |
-
-`04-sql-crosscheck.png` must use **one** id across all three panes.
+`04-sql-crosscheck.png` uses the same id in all three panes, so the number on
+screen can be traced back to the stored row.
 
 ---
 
@@ -277,7 +272,6 @@ screenshots, and these two need a real DevTools panel / a second window):
 | D6 | `ddl-auto=none` requires `schema.sql` before first start | A fresh clone cannot start against an empty schema | Week 17 release configuration (migrations or a documented bootstrap step) |
 | D7 | Week 8 leftovers (`pet`, `student`, `course`, `enrollment`, `user`, `app_user`, `user_profile`) still exist in `infoman1_week8` | None — separate tables, not touched by this app | Leave untouched |
 | D8 | INFOMAN1 `week13/` folder not created yet | Dual-course deliverable incomplete | Copy `schema.sql`, `seed.sql`, `view.sql` from `docs/week13/` |
-| D9 | `03-network.png` and `04-sql-crosscheck.png` are not recaptured for the HR domain | Evidence set is four of six screenshots | Manual capture, steps in section 6 |
 
 ---
 

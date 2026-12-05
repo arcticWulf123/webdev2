@@ -404,13 +404,10 @@ Evidence: `docs/week13/evidence/06-not-found.png`.
 | --- | --- |
 | `evidence/01-list.png` | employee list, "Showing 5 of 15 employees.", Page 1 of 3 |
 | `evidence/02-detail.png` | detail panel loaded from `GET /api/employees/1` |
+| `evidence/03-network.png` | Network → Response tab showing the `content` array |
+| `evidence/04-sql-crosscheck.png` | employee id 1 in the browser, the API JSON and the SQL view row |
 | `evidence/05-empty.png` | IT department filter with zero employees, "No employees match this department." |
 | `evidence/06-not-found.png` | 404 result for id 9999 |
-
-Two screenshots are still to be taken by hand — `03-network.png` (DevTools →
-Network → Response showing the `content` array) and `04-sql-crosscheck.png`
-(the same employee id in the browser, the API JSON and the SQL result). See
-`checkpoint.md` section 6 for the exact steps.
 
 ---
 
