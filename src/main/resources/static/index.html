@@ -9,7 +9,7 @@
 <body>
   <header class="site-header">
     <h1>Employee Directory</h1>
-    <p class="tagline">Read-only browser for the Spring Boot HR API.</p>
+    <p class="tagline">Create, edit and audit the HR records behind the Spring Boot API.</p>
   </header>
 
   <main class="layout">
@@ -77,8 +77,123 @@
         <div class="detail-row"><dt>Status</dt><dd id="detail-status-value"></dd></div>
         <div class="detail-row"><dt>Employee ID</dt><dd id="detail-id-value"></dd></div>
       </dl>
+
+      <button type="button" id="edit-employee" class="secondary" hidden>Edit this employee</button>
+
+      <form id="salary-form" class="stack salary-form" hidden>
+        <h3>Salary change</h3>
+        <p class="hint">Applies to the employee shown above. Use a negative amount for a deduction.</p>
+        <label class="field">
+          <span>Amount</span>
+          <input type="number" id="salary-amount" step="0.01" required>
+        </label>
+        <label class="field">
+          <span>Reason</span>
+          <select id="salary-reason">
+            <option value="RAISE">RAISE</option>
+            <option value="BONUS">BONUS</option>
+            <option value="DEDUCTION">DEDUCTION</option>
+            <option value="ADJUSTMENT">ADJUSTMENT</option>
+          </select>
+        </label>
+        <button type="submit">Apply change</button>
+        <p id="salary-status" class="status" role="status" aria-live="polite"></p>
+      </form>
     </aside>
   </main>
+
+  <section class="panel manage" aria-labelledby="manage-heading">
+    <h2 id="manage-heading">Create and edit</h2>
+
+    <div class="manage-grid">
+      <form id="employee-form" class="stack">
+        <h3 id="employee-form-title">New employee</h3>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Employee code</span>
+            <input id="employee-emp-code" maxlength="5" placeholder="EMP01" required>
+            <p class="field-error" id="error-empCode"></p>
+          </label>
+
+          <label class="field">
+            <span>First name</span>
+            <input id="employee-first-name" maxlength="50" required>
+            <p class="field-error" id="error-firstName"></p>
+          </label>
+
+          <label class="field">
+            <span>Last name</span>
+            <input id="employee-last-name" maxlength="50" required>
+            <p class="field-error" id="error-lastName"></p>
+          </label>
+
+          <label class="field">
+            <span>Job title</span>
+            <input id="employee-job-title" maxlength="40" required>
+            <p class="field-error" id="error-jobTitle"></p>
+          </label>
+
+          <label class="field" id="salary-field">
+            <span>Starting salary</span>
+            <input type="number" id="employee-salary" step="0.01" min="0.01" required>
+            <p class="field-error" id="error-salary"></p>
+          </label>
+
+          <label class="field">
+            <span>Hire date</span>
+            <input type="date" id="employee-hire-date" required>
+            <p class="field-error" id="error-hireDate"></p>
+          </label>
+
+          <label class="field">
+            <span>Status</span>
+            <select id="employee-status">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="ON_LEAVE">ON_LEAVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+            </select>
+            <p class="field-error" id="error-status"></p>
+          </label>
+
+          <label class="field">
+            <span>Department</span>
+            <select id="employee-department" required></select>
+            <p class="field-error" id="error-departmentId"></p>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="employee-submit">Create employee</button>
+          <button type="button" id="employee-cancel" class="secondary" hidden>Cancel edit</button>
+          <button type="button" id="employee-delete" class="danger" hidden>Delete</button>
+        </div>
+
+        <p id="employee-form-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="stack">
+        <form id="department-form" class="stack">
+          <h3 id="department-form-title">New department</h3>
+          <label class="field">
+            <span>Name</span>
+            <input id="department-name" maxlength="255" required>
+            <p class="field-error" id="error-name"></p>
+          </label>
+          <div class="actions">
+            <button type="submit" id="department-submit">Create department</button>
+            <button type="button" id="department-cancel" class="secondary" hidden>Cancel edit</button>
+          </div>
+          <p id="department-form-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div>
+          <h3>Departments</h3>
+          <ul id="department-list" class="department-list"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <script src="js/config.js" defer></script>
   <script src="js/api.js" defer></script>

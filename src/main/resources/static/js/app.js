@@ -1,5 +1,5 @@
 (() => {
-  const { getJson, ApiError } = window.api;
+  const { getJson, sendJson, ApiError } = window.api;
 
   const PAGE_SIZE = 5;
 
@@ -7,22 +7,85 @@
     page: 0,
     totalPages: 1,
     departmentId: "",
+    departments: [],
+    detailEmployeeId: null,
+    selectedEmployee: null,
+    editingEmployeeId: null,
+    editingDepartmentId: null,
+    highlightId: null,
   };
 
   const els = {
     departmentFilter: document.querySelector("#department-filter"),
-    status: document.querySelector("#list-status"),
+    listStatus: document.querySelector("#list-status"),
     retry: document.querySelector("#retry"),
     table: document.querySelector("#employee-table"),
     rows: document.querySelector("#employee-rows"),
     prev: document.querySelector("#prev-page"),
     next: document.querySelector("#next-page"),
     pageIndicator: document.querySelector("#page-indicator"),
+
     detailForm: document.querySelector("#detail-form"),
     detailId: document.querySelector("#detail-id"),
     detailStatus: document.querySelector("#detail-status"),
     detailFields: document.querySelector("#detail-fields"),
+    editEmployee: document.querySelector("#edit-employee"),
+
+    salaryForm: document.querySelector("#salary-form"),
+    salaryAmount: document.querySelector("#salary-amount"),
+    salaryReason: document.querySelector("#salary-reason"),
+    salaryStatus: document.querySelector("#salary-status"),
+
+    employeeForm: document.querySelector("#employee-form"),
+    employeeFormTitle: document.querySelector("#employee-form-title"),
+    employeeFormStatus: document.querySelector("#employee-form-status"),
+    empCode: document.querySelector("#employee-emp-code"),
+    firstName: document.querySelector("#employee-first-name"),
+    lastName: document.querySelector("#employee-last-name"),
+    jobTitle: document.querySelector("#employee-job-title"),
+    salary: document.querySelector("#employee-salary"),
+    salaryField: document.querySelector("#salary-field"),
+    hireDate: document.querySelector("#employee-hire-date"),
+    employmentStatus: document.querySelector("#employee-status"),
+    department: document.querySelector("#employee-department"),
+    employeeSubmit: document.querySelector("#employee-submit"),
+    employeeCancel: document.querySelector("#employee-cancel"),
+    employeeDelete: document.querySelector("#employee-delete"),
+
+    departmentForm: document.querySelector("#department-form"),
+    departmentFormTitle: document.querySelector("#department-form-title"),
+    departmentFormStatus: document.querySelector("#department-form-status"),
+    departmentName: document.querySelector("#department-name"),
+    departmentSubmit: document.querySelector("#department-submit"),
+    departmentCancel: document.querySelector("#department-cancel"),
+    departmentList: document.querySelector("#department-list"),
   };
+
+  // Field name in the API response -> the element that shows the message.
+  const EMPLOYEE_ERROR_IDS = {
+    empCode: "#error-empCode",
+    firstName: "#error-firstName",
+    lastName: "#error-lastName",
+    jobTitle: "#error-jobTitle",
+    salary: "#error-salary",
+    hireDate: "#error-hireDate",
+    status: "#error-status",
+    departmentId: "#error-departmentId",
+  };
+
+  const EMPLOYEE_INPUT_IDS = {
+    empCode: "#employee-emp-code",
+    firstName: "#employee-first-name",
+    lastName: "#employee-last-name",
+    jobTitle: "#employee-job-title",
+    salary: "#employee-salary",
+    hireDate: "#employee-hire-date",
+    status: "#employee-status",
+    departmentId: "#employee-department",
+  };
+
+  const DEPARTMENT_ERROR_IDS = { name: "#error-name" };
+  const DEPARTMENT_INPUT_IDS = { name: "#department-name" };
 
   const salaryFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -33,15 +96,14 @@
     return salaryFormatter.format(Number(value));
   }
 
-  function setListStatus(message, kind = "info") {
-    els.status.textContent = message;
-    els.status.dataset.kind = kind;
-    els.retry.hidden = kind !== "error";
+  function setStatus(element, message, kind = "info") {
+    element.textContent = message;
+    element.dataset.kind = kind;
   }
 
-  function setDetailStatus(message, kind = "info") {
-    els.detailStatus.textContent = message;
-    els.detailStatus.dataset.kind = kind;
+  function setListStatus(message, kind = "info") {
+    setStatus(els.listStatus, message, kind);
+    els.retry.hidden = kind !== "error";
   }
 
   function describe(error) {
@@ -106,6 +168,8 @@
 
     for (const employee of rows) {
       const tr = document.createElement("tr");
+      tr.dataset.employeeId = String(employee.id);
+      if (state.highlightId === employee.id) tr.classList.add("is-new");
       tr.append(
         cell(employee.fullName),
         cell(employee.empCode),
@@ -119,6 +183,7 @@
     }
 
     els.table.hidden = false;
+    state.highlightId = null;
   }
 
   function cell(text, className) {
@@ -169,33 +234,85 @@
       // Raw array here, not a Page. Different shape from the employee list.
       if (!Array.isArray(departments)) throw new Error("Unexpected department response");
 
-      for (const department of departments) {
-        const option = document.createElement("option");
-        option.value = String(department.id);
-        option.textContent = department.name;
-        els.departmentFilter.append(option);
-      }
+      state.departments = departments;
+      renderDepartmentOptions(departments);
+      renderDepartmentList(departments);
     } catch (error) {
       els.departmentFilter.disabled = true;
       setListStatus(`Department filter unavailable. ${describe(error)}`, "error");
     }
   }
 
+  function renderDepartmentOptions(departments) {
+    const filterValue = els.departmentFilter.value;
+    const formValue = els.department.value;
+
+    els.departmentFilter.replaceChildren(new Option("All departments", ""));
+    els.department.replaceChildren();
+
+    for (const department of departments) {
+      const id = String(department.id);
+      els.departmentFilter.append(new Option(department.name, id));
+      els.department.append(new Option(department.name, id));
+    }
+
+    if (filterValue) els.departmentFilter.value = filterValue;
+    if (formValue) els.department.value = formValue;
+  }
+
+  function renderDepartmentList(departments) {
+    els.departmentList.replaceChildren();
+
+    for (const department of departments) {
+      const li = document.createElement("li");
+
+      const name = document.createElement("span");
+      name.textContent = department.name;
+
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "link-button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => startDepartmentEdit(department));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "link-button danger-text";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => deleteDepartment(department));
+
+      actions.append(edit, remove);
+      li.append(name, actions);
+      els.departmentList.append(li);
+    }
+  }
+
   /* ---------- detail ---------- */
 
   async function loadEmployee(id) {
-    setDetailStatus("Loading…", "loading");
+    setStatus(els.detailStatus, "Loading…", "loading");
     els.detailFields.hidden = true;
+    els.editEmployee.hidden = true;
+    els.salaryForm.hidden = true;
+    state.detailEmployeeId = null;
+    state.selectedEmployee = null;
 
     try {
       const employee = await getJson(`/api/employees/${encodeURIComponent(id)}`);
       renderDetail(employee);
-      setDetailStatus("", "info");
+      state.detailEmployeeId = employee.id;
+      state.selectedEmployee = employee;
+      els.editEmployee.hidden = false;
+      els.salaryForm.hidden = false;
+      setStatus(els.detailStatus, "", "info");
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        setDetailStatus(`No employee exists with ID ${id}.`, "not-found");
+        setStatus(els.detailStatus, `No employee exists with ID ${id}.`, "not-found");
       } else {
-        setDetailStatus(describe(error), "error");
+        setStatus(els.detailStatus, describe(error), "error");
       }
     }
   }
@@ -211,6 +328,281 @@
     document.querySelector("#detail-id-value").textContent = String(employee.id);
 
     els.detailFields.hidden = false;
+  }
+
+  function clearDetail() {
+    els.detailFields.hidden = true;
+    els.editEmployee.hidden = true;
+    els.salaryForm.hidden = true;
+    state.detailEmployeeId = null;
+    state.selectedEmployee = null;
+    setStatus(els.detailStatus, "Select an employee to see their details.", "info");
+  }
+
+  /* ---------- employee form ---------- */
+
+  /**
+   * The list is sorted by id ascending, so a new employee lands on the last
+   * page. Jump there and flag the row, otherwise "created" looks like nothing
+   * happened on a list of 15+ records.
+   */
+  async function revealEmployee(id) {
+    const firstPage = await getJson(`/api/employees?page=0&size=1`);
+    const total = Number(firstPage.totalElements) || 0;
+
+    state.page = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+    state.highlightId = id;
+    await loadEmployees();
+
+    const row = els.rows.querySelector(`tr[data-employee-id="${id}"]`);
+    row?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function clearFieldErrors(errorIds, inputIds) {
+    for (const selector of Object.values(errorIds)) {
+      document.querySelector(selector).textContent = "";
+    }
+    for (const selector of Object.values(inputIds)) {
+      document.querySelector(selector).removeAttribute("aria-invalid");
+    }
+  }
+
+  function showFieldErrors(errors, errorIds, inputIds) {
+    for (const error of errors) {
+      const message = document.querySelector(errorIds[error.field]);
+      if (message) message.textContent = error.message;
+
+      const input = document.querySelector(inputIds[error.field]);
+      if (input) input.setAttribute("aria-invalid", "true");
+    }
+  }
+
+  function handleFormError(error, statusElement, errorIds, inputIds) {
+    if (error instanceof ApiError) {
+      if (error.status === 400 && error.errors) {
+        showFieldErrors(error.errors, errorIds, inputIds);
+        setStatus(statusElement, "Please fix the highlighted fields.", "error");
+        return;
+      }
+      setStatus(statusElement, error.message, "error");
+      return;
+    }
+    setStatus(statusElement, describe(error), "error");
+  }
+
+  function employeePayload() {
+    return {
+      empCode: els.empCode.value.trim(),
+      firstName: els.firstName.value.trim(),
+      lastName: els.lastName.value.trim(),
+      jobTitle: els.jobTitle.value.trim(),
+      hireDate: els.hireDate.value,
+      status: els.employmentStatus.value,
+      departmentId: Number(els.department.value),
+    };
+  }
+
+  function resetEmployeeForm() {
+    state.editingEmployeeId = null;
+    els.employeeForm.reset();
+    els.employeeFormTitle.textContent = "New employee";
+    els.employeeSubmit.textContent = "Create employee";
+    els.employeeCancel.hidden = true;
+    els.employeeDelete.hidden = true;
+    els.salaryField.hidden = false;
+    // The input is required again only when it is visible: a hidden required
+    // control blocks native form submission with "not focusable".
+    els.salary.required = true;
+    clearFieldErrors(EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+    setStatus(els.employeeFormStatus, "", "info");
+  }
+
+  function startEmployeeEdit(employee) {
+    state.editingEmployeeId = employee.id;
+
+    els.empCode.value = employee.empCode;
+    els.firstName.value = employee.firstName;
+    els.lastName.value = employee.lastName;
+    els.jobTitle.value = employee.jobTitle;
+    els.hireDate.value = employee.hireDate;
+    els.employmentStatus.value = employee.status;
+    els.department.value = String(employee.departmentId);
+
+    // Salary is not part of the update payload: money only moves through the
+    // salary-change form, which writes the ledger row as well.
+    els.salaryField.hidden = true;
+    els.salary.required = false;
+
+    els.employeeFormTitle.textContent = `Editing ${employee.fullName}`;
+    els.employeeSubmit.textContent = "Save changes";
+    els.employeeCancel.hidden = false;
+    els.employeeDelete.hidden = false;
+
+    clearFieldErrors(EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+    setStatus(els.employeeFormStatus, "", "info");
+    els.employeeForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  els.employeeForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearFieldErrors(EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+    setStatus(els.employeeFormStatus, "", "info");
+
+    const editingId = state.editingEmployeeId;
+    const payload = employeePayload();
+
+    try {
+      if (editingId) {
+        await sendJson("PUT", `/api/employees/${editingId}`, payload);
+        resetEmployeeForm();
+        setStatus(els.employeeFormStatus, "Employee updated.", "ok");
+        await loadEmployees();
+        if (state.detailEmployeeId === editingId) await loadEmployee(editingId);
+      } else {
+        payload.salary = Number(els.salary.value);
+        const created = await sendJson("POST", "/api/employees", payload);
+        resetEmployeeForm();
+        setStatus(
+          els.employeeFormStatus,
+          `Employee ${created.empCode} created with ID ${created.id}.`,
+          "ok",
+        );
+
+        // A department filter would hide a record created in another
+        // department, so drop it before revealing the new row.
+        if (state.departmentId && state.departmentId !== String(created.departmentId)) {
+          state.departmentId = "";
+          els.departmentFilter.value = "";
+        }
+
+        await revealEmployee(created.id);
+      }
+    } catch (error) {
+      handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+    }
+  });
+
+  els.employeeCancel.addEventListener("click", resetEmployeeForm);
+
+  els.employeeDelete.addEventListener("click", async () => {
+    const id = state.editingEmployeeId;
+    if (!id) return;
+
+    if (!window.confirm(`Delete employee ${id}? This cannot be undone.`)) return;
+
+    try {
+      await sendJson("DELETE", `/api/employees/${id}`);
+      resetEmployeeForm();
+      clearDetail();
+      setStatus(els.employeeFormStatus, `Employee ${id} deleted.`, "ok");
+      state.page = 0;
+      await loadEmployees();
+    } catch (error) {
+      handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+    }
+  });
+
+  els.editEmployee.addEventListener("click", () => {
+    if (state.selectedEmployee) startEmployeeEdit(state.selectedEmployee);
+  });
+
+  /* ---------- salary change ---------- */
+
+  els.salaryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const id = state.detailEmployeeId;
+    if (!id) return;
+
+    setStatus(els.salaryStatus, "", "info");
+
+    try {
+      const result = await sendJson("POST", `/api/employees/${id}/salary-changes`, {
+        amountChange: Number(els.salaryAmount.value),
+        reason: els.salaryReason.value,
+      });
+
+      setStatus(
+        els.salaryStatus,
+        `${result.reason} applied. Salary is now ${formatSalary(result.currentSalary)}.`,
+        "ok",
+      );
+      els.salaryAmount.value = "";
+      await loadEmployee(id);
+      await loadEmployees();
+    } catch (error) {
+      setStatus(els.salaryStatus, describe(error), "error");
+    }
+  });
+
+  /* ---------- department form ---------- */
+
+  function resetDepartmentForm() {
+    state.editingDepartmentId = null;
+    els.departmentForm.reset();
+    els.departmentFormTitle.textContent = "New department";
+    els.departmentSubmit.textContent = "Create department";
+    els.departmentCancel.hidden = true;
+    clearFieldErrors(DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
+    setStatus(els.departmentFormStatus, "", "info");
+  }
+
+  function startDepartmentEdit(department) {
+    state.editingDepartmentId = department.id;
+    els.departmentName.value = department.name;
+    els.departmentFormTitle.textContent = `Editing ${department.name}`;
+    els.departmentSubmit.textContent = "Save name";
+    els.departmentCancel.hidden = false;
+    clearFieldErrors(DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
+    setStatus(els.departmentFormStatus, "", "info");
+    els.departmentForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  els.departmentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearFieldErrors(DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
+    setStatus(els.departmentFormStatus, "", "info");
+
+    const editingId = state.editingDepartmentId;
+    const name = els.departmentName.value.trim();
+
+    try {
+      if (editingId) {
+        await sendJson("PUT", `/api/departments/${editingId}`, { name });
+        resetDepartmentForm();
+        setStatus(els.departmentFormStatus, "Department renamed.", "ok");
+      } else {
+        const created = await sendJson("POST", "/api/departments", { name });
+        resetDepartmentForm();
+        setStatus(
+          els.departmentFormStatus,
+          `Department ${created.name} created with ID ${created.id}.`,
+          "ok",
+        );
+      }
+      await loadDepartments();
+      await loadEmployees();
+    } catch (error) {
+      handleFormError(error, els.departmentFormStatus, DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
+    }
+  });
+
+  els.departmentCancel.addEventListener("click", resetDepartmentForm);
+
+  async function deleteDepartment(department) {
+    if (!window.confirm(`Delete department "${department.name}"?`)) return;
+
+    try {
+      await sendJson("DELETE", `/api/departments/${department.id}`);
+      setStatus(els.departmentFormStatus, `Department ${department.name} deleted.`, "ok");
+      if (state.departmentId === String(department.id)) {
+        state.departmentId = "";
+        state.page = 0;
+      }
+      await loadDepartments();
+      await loadEmployees();
+    } catch (error) {
+      setStatus(els.departmentFormStatus, describe(error), "error");
+    }
   }
 
   /* ---------- wiring ---------- */
