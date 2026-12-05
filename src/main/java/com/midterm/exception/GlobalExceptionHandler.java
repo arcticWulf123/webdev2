@@ -47,8 +47,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
-    @ExceptionHandler(CategoryHasProductsException.class)
-    public ResponseEntity<ErrorResponse> handleCategoryHasProducts(CategoryHasProductsException ex) {
+    @ExceptionHandler(DepartmentHasEmployeesException.class)
+    public ResponseEntity<ErrorResponse> handleDepartmentHasEmployees(DepartmentHasEmployeesException ex) {
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 ex.getMessage(),
@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
-                "Duplicate value: a category with that name or a product with that SKU already exists",
+                "Duplicate value: a department with that name or an employee with that code already exists",
                 null);
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);

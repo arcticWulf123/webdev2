@@ -19,25 +19,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.midterm.dto.ProductRequestDTO;
-import com.midterm.dto.ProductResponseDTO;
-import com.midterm.service.ProductService;
+import com.midterm.dto.EmployeeRequestDTO;
+import com.midterm.dto.EmployeeResponseDTO;
+import com.midterm.service.EmployeeService;
 
 @RestController
-@RequestMapping("/api/products")
-public class ProductController {
+@RequestMapping("/api/employees")
+public class EmployeeController {
 
     private static final int MAX_PAGE_SIZE = 100;
 
-    private final ProductService productService;
+    private final EmployeeService employeeService;
 
-    public ProductController(ProductService productService) {
-        this.productService = productService;
+    public EmployeeController(EmployeeService employeeService) {
+        this.employeeService = employeeService;
     }
 
     @GetMapping
-    public Page<ProductResponseDTO> getAll(
-            @RequestParam(required = false) Long categoryId,
+    public Page<EmployeeResponseDTO> getAll(
+            @RequestParam(required = false) Long departmentId,
             @PageableDefault(size = 20, sort = "id") Pageable pageable) {
 
         Pageable capped = PageRequest.of(
@@ -45,32 +45,32 @@ public class ProductController {
                 Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
                 pageable.getSort());
 
-        return productService.findAll(categoryId, capped);
+        return employeeService.findAll(departmentId, capped);
     }
 
     @GetMapping("/{id}")
-    public ProductResponseDTO getById(@PathVariable Long id) {
-        return productService.findById(id);
+    public EmployeeResponseDTO getById(@PathVariable Long id) {
+        return employeeService.findById(id);
     }
 
     @PostMapping
-    public ResponseEntity<ProductResponseDTO> create(@Valid @RequestBody ProductRequestDTO request) {
-        ProductResponseDTO created = productService.create(request);
+    public ResponseEntity<EmployeeResponseDTO> create(@Valid @RequestBody EmployeeRequestDTO request) {
+        EmployeeResponseDTO created = employeeService.create(request);
 
         return ResponseEntity
-                .created(URI.create("/api/products/" + created.id()))
+                .created(URI.create("/api/employees/" + created.id()))
                 .body(created);
     }
 
     @PutMapping("/{id}")
-    public ProductResponseDTO update(@PathVariable Long id,
-                                     @Valid @RequestBody ProductRequestDTO request) {
-        return productService.update(id, request);
+    public EmployeeResponseDTO update(@PathVariable Long id,
+                                      @Valid @RequestBody EmployeeRequestDTO request) {
+        return employeeService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        productService.delete(id);
+        employeeService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
