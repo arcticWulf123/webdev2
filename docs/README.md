@@ -42,8 +42,9 @@ Restore the demo rows afterwards with `source docs/week13/seed.sql`.
 
 The collection deliberately leaves one employee behind: it applies a raise to
 `EMP01` and then proves the delete guard returns `409`, so that employee still
-has salary history when the run ends. `reset.sql` clears it (and any test
-department) before the next run.
+has salary history when the run ends. Its department therefore cannot be
+deleted either. `reset.sql` clears both — and any test department — before the
+next run, which is why it runs **first**.
 
 ## Week 13 documents
 
@@ -56,6 +57,15 @@ department) before the next run.
 | `docs/week13/view.sql` | Join-based view `v_employee_salary` (department + employee + salary ledger, with a `drift` integrity column) |
 | `docs/week13/reset.sql` | Empties the two data tables, for running this collection |
 | `docs/week13/evidence/` | Screenshots: list, detail, Network, SQL cross-check, empty state, not-found |
+
+## Week 14 documents
+
+| File | Contents |
+| --- | --- |
+| `docs/week14/lecture.md` | DTO boundaries, the `@Transactional` workflow, delete guard, browser mutation/validation pattern, error model |
+| `docs/week14/checkpoint.md` | Requirement → feature → test table, API contract, test log, evidence index, defects, change log |
+| `docs/week14/transaction.sql` | The same two-table workflow at SQL level, ending in `ROLLBACK` (INFOMAN1 companion) |
+| `docs/week14/evidence/` | Browser CRUD, validation, delete guard, rollback screenshot and SQL transcript |
 
 ## What it proves
 

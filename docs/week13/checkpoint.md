@@ -33,7 +33,9 @@ data. `week11` is untouched as a historical checkpoint.
 | R11 | Seed rows are normalized from the Week 8 source, not invented | `docs/week13/seed.sql` — `INSERT … SELECT … JOIN department` from `employee_week8_backup` | Compare `employee` rows with the backup; `SUM(salary)` vs ledger | Pass — 15 employees, 20 ledger rows, payroll 1,131,000.00 |
 
 API contract preserved: the Postman collection was rewritten for the new domain
-and runs green (23 requests, 55 assertions, 0 failures).
+and ran green at this checkpoint (23 requests, 55 assertions, 0 failures).
+Week 14 grew the same collection to 28 requests / 73 assertions; the branch
+number in `docs/week14/checkpoint.md` is the current one.
 
 ---
 
@@ -104,7 +106,8 @@ npx --yes newman run docs/employee-directory.postman_collection.json --env-var b
 Get-Content -Raw docs\week13\seed.sql | & $mysql -h 127.0.0.1 -P 3307 -u root -p infoman1_week8
 ```
 
-Expected: 23 requests, 55 assertions, 0 failures.
+Expected: 28 requests, 73 assertions, 0 failures (23 / 55 at this
+checkpoint; week 14 added the salary ledger and delete-guard cases).
 
 ---
 
@@ -235,7 +238,7 @@ SELECT * FROM v_employee_salary WHERE drift <> 0; -- no rows
 | Pager at both ends | Next disabled on last page, Previous on first | as expected | Pass |
 | Empty filter (IT) | empty state, pager "Page 0 of 0" | as expected | Pass |
 | Server stopped, Retry clicked | connection-failure message, Retry visible | "Cannot reach the server. Is the Spring Boot app running?" | Pass |
-| Postman collection on empty employee table | 55 assertions, 0 failures | 55 / 0 | Pass |
+| Postman collection on empty employee table | 73 assertions, 0 failures | 73 / 0 (55 at this checkpoint) | Pass |
 | Postman collection on seeded data | — | fixed codes and ids collide with seed rows | Expected, documented — use `reset.sql` first |
 | Data survives an application restart | rows still present | 15 employees, 20 ledger rows after restart | Pass |
 | Ledger integrity | every employee's `drift` is 0 | `MAX(ABS(drift)) = 0.00` | Pass |
@@ -299,7 +302,7 @@ The INFOMAN1 repository folder is not created yet; when it is, it will live at
 | `chore: switch datasource to MySQL` | `mysql-connector-j` added, H2 moved to test scope, datasource pointed at the Week 8 database via env placeholders, `application.properties.example` added |
 | `feat: complete Week 8 normalization and add salary ledger` | `Department`, `Employee`, `EmploymentStatus`, `SalaryChange`, `SalaryChangeReason`, `docs/week13/schema.sql`, `seed.sql`, `view.sql`, `reset.sql` |
 | `feat: vanilla JS employee directory` | `static/index.html`, `css/styles.css`, `js/config.js`, `js/api.js`, `js/app.js` |
-| `test: rewrite Postman collection for the HR domain` | `docs/employee-directory.postman_collection.json` — 23 requests, 55 assertions |
+| `test: rewrite Postman collection for the HR domain` | `docs/employee-directory.postman_collection.json` — 23 requests, 55 assertions at this checkpoint (28 / 73 after week 14) |
 | `docs: week13 lecture, checkpoint and evidence` | `docs/week13/lecture.md`, this checkpoint, six evidence screenshots |
 
 Verified after every stage with `.\mvnw.cmd clean package` and a live browser

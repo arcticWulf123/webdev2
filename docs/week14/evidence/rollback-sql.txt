@@ -1,0 +1,83 @@
+Rollback evidence — POST /api/employees/5/salary-changes
+========================================================
+
+Build under test contained one temporary line in EmployeeService, right
+between the two writes:
+
+    employee.setSalary(nextSalary);
+    if (Boolean.getBoolean("demo.rollback")) {
+        throw new IllegalStateException("simulated failure between the salary update and the ledger insert");
+    }
+    SalaryChange saved = salaryChangeRepository.save(...);
+
+The app was started with -Ddemo.rollback=true, one request was sent, and the
+line was removed before the final build. Everything below is the real console
+output of that run, in order.
+
+1. State before the request
+---------------------------
+
+    mysql> SELECT id, salary FROM employee WHERE id = 5;
+    +----+----------+
+    | id | salary   |
+    +----+----------+
+    |  5 | 43650.00 |
+    +----+----------+
+
+    mysql> SELECT COUNT(*) AS ledger_rows FROM salary_changes WHERE employee_id = 5;
+    +-------------+
+    | ledger_rows |
+    +-------------+
+    |           1 |
+    +-------------+
+
+2. Request from the browser
+---------------------------
+
+    Load employee id 5 -> salary shown: $43,650.00
+    Salary change form: amount 1000, reason RAISE
+    Result shown in the panel: "An unexpected error occurred"   (HTTP 500)
+
+    Server log:
+    ERROR ... GlobalExceptionHandler : Unhandled exception
+    java.lang.IllegalStateException: simulated failure between the salary update and the ledger insert
+        at com.midterm.service.EmployeeService.applySalaryChange(EmployeeService.java)
+        at org.springframework.transaction.interceptor.TransactionInterceptor...
+
+3. State after the failed request
+---------------------------------
+
+    mysql> SELECT id, salary FROM employee WHERE id = 5;
+    +----+----------+
+    | id | salary   |
+    +----+----------+
+    |  5 | 43650.00 |
+    +----+----------+
+
+    mysql> SELECT COUNT(*) AS ledger_rows FROM salary_changes WHERE employee_id = 5;
+    +-------------+
+    | ledger_rows |
+    +-------------+
+    |           1 |
+    +-------------+
+
+    Detail panel reloaded from GET /api/employees/5 -> $43,650.00
+
+Neither the UPDATE nor the INSERT survived. One transaction, all or nothing.
+
+4. Control: the same request without the injected failure
+---------------------------------------------------------
+
+    POST /api/employees/5/salary-changes  {"amountChange":1000.00,"reason":"RAISE"}
+    201 {"id":22,"employeeId":5,"amountChange":1000.00,"reason":"RAISE",
+         "currentSalary":44650.00}
+
+    SELECT employee_id, current_salary, ledger_total, drift
+      FROM v_employee_salary WHERE employee_id = 5;
+    +-------------+----------------+--------------+-------+
+    | employee_id | current_salary | ledger_total | drift |
+    +-------------+----------------+--------------+-------+
+    |           5 |       44650.00 |     44650.00 |  0.00 |
+    +-------------+----------------+--------------+-------+
+
+The demo data was reseeded afterwards (15 employees, 20 ledger rows).
