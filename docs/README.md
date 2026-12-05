@@ -1,24 +1,27 @@
-# Product Catalog API — Postman collection
+# Employee Directory API — Postman collection
 
-`product-catalog.postman_collection.json` covers every endpoint plus the error paths
-(400, 404, 409), pagination and category filtering.
+`employee-directory.postman_collection.json` covers every endpoint plus the error paths
+(400, 404, 409), pagination and department filtering.
 
 ## Import
 
-1. Postman → **Import** → select `docs/product-catalog.postman_collection.json`.
+1. Postman → **Import** → select `docs/employee-directory.postman_collection.json`.
 2. The collection defines `baseUrl` = `http://localhost:8080`. Change it in the collection
    **Variables** tab if your app runs elsewhere.
 
 ## Run
 
-The collection creates its own category and three products and deletes them at the end,
-so it needs an **empty catalog**. The project persists to MySQL now, which does not reset
-on restart, so empty the three tables first:
+The collection creates its own department and three employees and deletes them at the end,
+so it needs an **empty employee table**. The project persists to MySQL, which does not reset
+on restart, so empty the two data tables first:
 
 ```sql
--- in an interactive mysql client connected to infoman1_catalog
+-- in an interactive mysql client connected to infoman1_week8
 source docs/week13/reset.sql
 ```
+
+`reset.sql` keeps the seven Week 8 departments: they are reference data, and the
+collection adds its own `Logistics` department on top.
 
 Start the app:
 
@@ -30,10 +33,10 @@ $env:DB_PASSWORD="<your-password>"
 Then either press **Run** on the collection in Postman, or use Newman:
 
 ```powershell
-npx newman run docs/product-catalog.postman_collection.json --env-var baseUrl=http://localhost:8080
+npx newman run docs/employee-directory.postman_collection.json --env-var baseUrl=http://localhost:8080
 ```
 
-Expected: 22 requests, 51 assertions, 0 failures.
+Expected: 23 requests, 55 assertions, 0 failures.
 
 Restore the demo rows afterwards with `source docs/week13/seed.sql`.
 
@@ -43,14 +46,16 @@ Restore the demo rows afterwards with `source docs/week13/seed.sql`.
 | --- | --- |
 | `docs/week13/lecture.md` | Baseline audit, architecture and data flow, endpoint contract table, origins/CORS/DTO boundaries, one DevTools diagnosis |
 | `docs/week13/checkpoint.md` | Requirement → feature → test table, setup commands, versions, test log, known defects, change log |
-| `docs/week13/seed.sql` | 3 categories, 8 products, 13 stock movements (resets the tables first) |
-| `docs/week13/reset.sql` | Empties the three tables, for running this collection |
+| `docs/week13/schema.sql` | Rebuilds `department`, `employee`, `salary_changes` on the Week 8 database, with the foreign keys the originals lacked |
+| `docs/week13/seed.sql` | 15 employees normalized from `employee_week8_backup`, plus 20 salary ledger rows (resets the tables first) |
+| `docs/week13/view.sql` | Join-based view `v_employee_salary` (department + employee + salary ledger, with a `drift` integrity column) |
+| `docs/week13/reset.sql` | Empties the two data tables, for running this collection |
 | `docs/week13/evidence/` | Screenshots: list, detail, Network, SQL cross-check, empty state, not-found |
 
 ## What it proves
 
 | Folder | Endpoints |
 |---|---|
-| 1. Categories | POST (201 + Location), GET list, GET by id, PUT, duplicate name (409), missing id (404) |
-| 2. Products | POST (201), paginated list with `page/size/sort`, filter by `categoryId`, GET by id, PUT, invalid price (400), invalid SKU (400), missing id (404), delete guarded category (409) |
-| 3. Cleanup | DELETE products (204), DELETE category (204), GET deleted product (404) |
+| 1. Departments | POST (201 + Location), GET list, GET by id, PUT, duplicate name (409), missing id (404) |
+| 2. Employees | POST (201), paginated list with `page/size/sort`, filter by `departmentId`, GET by id, PUT, invalid salary (400), invalid employee code (400), future hire date (400), missing id (404), delete guarded department (409) |
+| 3. Cleanup | DELETE employees (204), DELETE department (204), GET deleted employee (404) |

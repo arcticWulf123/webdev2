@@ -1,23 +1,23 @@
 {
   "info": {
-    "_postman_id": "6f2b1c4e-9a7d-4c3b-8f10-productcatalog",
-    "name": "Midterm - Product Catalog API",
-    "description": "WEBDEV2 Midterm Practical Assessment. Self-contained: creates its own category and products, so run it against a freshly started app (H2 in-memory resets on every restart).",
+    "_postman_id": "8c4d2e71-5b3a-4f92-a6d1-employeedirectory",
+    "name": "Week 13 - Employee Directory API",
+    "description": "Contract tests for the Week 13 HR/payroll API. Self-contained: creates its own department and employees, then deletes them. Run against a freshly reset database (docs/week13/reset.sql) because the list assertions assume no employees exist.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "categoryId", "value": "" },
-    { "key": "productId", "value": "" },
-    { "key": "productId2", "value": "" },
-    { "key": "productId3", "value": "" }
+    { "key": "departmentId", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "employeeId2", "value": "" },
+    { "key": "employeeId3", "value": "" }
   ],
   "item": [
     {
-      "name": "1. Categories",
+      "name": "1. Departments",
       "item": [
         {
-          "name": "Create Category",
+          "name": "Create Department",
           "event": [
             {
               "listen": "test",
@@ -25,13 +25,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
-                  "pm.test('Location header points at the new category', () => {",
-                  "  pm.expect(pm.response.headers.get('Location')).to.match(/^\\/api\\/categories\\/\\d+$/);",
+                  "pm.test('Location header points at the new department', () => {",
+                  "  pm.expect(pm.response.headers.get('Location')).to.match(/^\\/api\\/departments\\/\\d+$/);",
                   "});",
                   "const body = pm.response.json();",
-                  "pm.test('name echoed back', () => pm.expect(body.name).to.eql('Electronics'));",
+                  "pm.test('name echoed back', () => pm.expect(body.name).to.eql('Logistics'));",
                   "pm.test('id is a number', () => pm.expect(body.id).to.be.a('number'));",
-                  "pm.collectionVariables.set('categoryId', body.id);"
+                  "pm.collectionVariables.set('departmentId', body.id);"
                 ]
               }
             }
@@ -41,18 +41,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Electronics\",\"description\":\"Devices and gadgets\"}",
+              "raw": "{\"name\":\"Logistics\"}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/categories",
+              "raw": "{{baseUrl}}/api/departments",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories"]
+              "path": ["api", "departments"]
             }
           }
         },
         {
-          "name": "List Categories",
+          "name": "List Departments",
           "event": [
             {
               "listen": "test",
@@ -62,9 +62,9 @@
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test('returns an array', () => pm.expect(body).to.be.an('array'));",
-                  "pm.test('contains the created category', () => {",
-                  "  const ids = body.map(c => c.id);",
-                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('categoryId')));",
+                  "pm.test('contains the created department', () => {",
+                  "  const ids = body.map(d => d.id);",
+                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get('departmentId')));",
                   "});"
                 ]
               }
@@ -74,14 +74,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/categories",
+              "raw": "{{baseUrl}}/api/departments",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories"]
+              "path": ["api", "departments"]
             }
           }
         },
         {
-          "name": "Get Category by ID",
+          "name": "Get Department by ID",
           "event": [
             {
               "listen": "test",
@@ -90,7 +90,7 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test('same category id', () => pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('categoryId'))));",
+                  "pm.test('same department id', () => pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('departmentId'))));",
                   "pm.test('has name', () => pm.expect(body.name).to.be.a('string'));"
                 ]
               }
@@ -100,14 +100,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/departments/{{departmentId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories", "{{categoryId}}"]
+              "path": ["api", "departments", "{{departmentId}}"]
             }
           }
         },
         {
-          "name": "Update Category",
+          "name": "Update Department",
           "event": [
             {
               "listen": "test",
@@ -116,7 +116,7 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test('name updated', () => pm.expect(body.name).to.eql('Electronics & Accessories'));"
+                  "pm.test('name updated', () => pm.expect(body.name).to.eql('Logistics & Warehousing'));"
                 ]
               }
             }
@@ -126,18 +126,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Electronics & Accessories\",\"description\":\"Devices and gadgets\"}",
+              "raw": "{\"name\":\"Logistics & Warehousing\"}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/departments/{{departmentId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories", "{{categoryId}}"]
+              "path": ["api", "departments", "{{departmentId}}"]
             }
           }
         },
         {
-          "name": "Duplicate Category Name (409)",
+          "name": "Duplicate Department Name (409)",
           "event": [
             {
               "listen": "test",
@@ -156,18 +156,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Electronics & Accessories\",\"description\":\"duplicate name\"}",
+              "raw": "{\"name\":\"Logistics & Warehousing\"}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/categories",
+              "raw": "{{baseUrl}}/api/departments",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories"]
+              "path": ["api", "departments"]
             }
           }
         },
         {
-          "name": "Get Category Not Found (404)",
+          "name": "Get Department Not Found (404)",
           "event": [
             {
               "listen": "test",
@@ -185,19 +185,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/categories/999999",
+              "raw": "{{baseUrl}}/api/departments/999999",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories", "999999"]
+              "path": ["api", "departments", "999999"]
             }
           }
         }
       ]
     },
     {
-      "name": "2. Products",
+      "name": "2. Employees",
       "item": [
         {
-          "name": "Create Product 1 (PROD-101)",
+          "name": "Create Employee 1 (EMP01)",
           "event": [
             {
               "listen": "test",
@@ -208,8 +208,9 @@
                   "pm.test('Location header set', () => pm.response.to.have.header('Location'));",
                   "const body = pm.response.json();",
                   "pm.test('status defaults to ACTIVE', () => pm.expect(body.status).to.eql('ACTIVE'));",
-                  "pm.test('categoryName resolved inside the transaction', () => pm.expect(body.categoryName).to.eql('Electronics & Accessories'));",
-                  "pm.collectionVariables.set('productId', body.id);"
+                  "pm.test('fullName is composed from first and last name', () => pm.expect(body.fullName).to.eql('Ada Lovelace'));",
+                  "pm.test('departmentName resolved inside the transaction', () => pm.expect(body.departmentName).to.eql('Logistics & Warehousing'));",
+                  "pm.collectionVariables.set('employeeId', body.id);"
                 ]
               }
             }
@@ -219,18 +220,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Wireless Mouse\",\"sku\":\"PROD-101\",\"price\":25.50,\"stockQuantity\":40,\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"EMP01\",\"firstName\":\"Ada\",\"lastName\":\"Lovelace\",\"jobTitle\":\"Analyst\",\"salary\":50000.00,\"hireDate\":\"2020-01-15\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products",
+              "raw": "{{baseUrl}}/api/employees",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"]
+              "path": ["api", "employees"]
             }
           }
         },
         {
-          "name": "Create Product 2 (PROD-102)",
+          "name": "Create Employee 2 (EMP02)",
           "event": [
             {
               "listen": "test",
@@ -239,7 +240,7 @@
                 "exec": [
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('productId2', body.id);"
+                  "pm.collectionVariables.set('employeeId2', body.id);"
                 ]
               }
             }
@@ -249,18 +250,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Mechanical Keyboard\",\"sku\":\"PROD-102\",\"price\":89.99,\"stockQuantity\":15,\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"EMP02\",\"firstName\":\"Grace\",\"lastName\":\"Hopper\",\"jobTitle\":\"Engineer\",\"salary\":75000.00,\"hireDate\":\"2019-06-01\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products",
+              "raw": "{{baseUrl}}/api/employees",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"]
+              "path": ["api", "employees"]
             }
           }
         },
         {
-          "name": "Create Product 3 (PROD-103)",
+          "name": "Create Employee 3 (EMP03)",
           "event": [
             {
               "listen": "test",
@@ -269,7 +270,7 @@
                 "exec": [
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('productId3', body.id);"
+                  "pm.collectionVariables.set('employeeId3', body.id);"
                 ]
               }
             }
@@ -279,18 +280,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"USB-C Hub\",\"sku\":\"PROD-103\",\"price\":39.00,\"stockQuantity\":8,\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"EMP03\",\"firstName\":\"Alan\",\"lastName\":\"Turing\",\"jobTitle\":\"Manager\",\"salary\":90000.00,\"hireDate\":\"2018-03-20\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products",
+              "raw": "{{baseUrl}}/api/employees",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"]
+              "path": ["api", "employees"]
             }
           }
         },
         {
-          "name": "List Products (paginated)",
+          "name": "List Employees (paginated)",
           "event": [
             {
               "listen": "test",
@@ -300,7 +301,7 @@
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test('page size is 2', () => pm.expect(body.pageable.pageSize).to.eql(2));",
-                  "pm.test('3 products total', () => pm.expect(body.totalElements).to.eql(3));",
+                  "pm.test('3 employees total', () => pm.expect(body.totalElements).to.eql(3));",
                   "pm.test('2 pages', () => pm.expect(body.totalPages).to.eql(2));",
                   "pm.test('first page', () => pm.expect(body.first).to.eql(true));",
                   "pm.test('not the last page', () => pm.expect(body.last).to.eql(false));",
@@ -313,19 +314,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products?page=0&size=2&sort=name,asc",
+              "raw": "{{baseUrl}}/api/employees?page=0&size=2&sort=empCode,asc",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"],
+              "path": ["api", "employees"],
               "query": [
                 { "key": "page", "value": "0" },
                 { "key": "size", "value": "2" },
-                { "key": "sort", "value": "name,asc" }
+                { "key": "sort", "value": "empCode,asc" }
               ]
             }
           }
         },
         {
-          "name": "List Products by Category",
+          "name": "List Employees by Department",
           "event": [
             {
               "listen": "test",
@@ -334,10 +335,10 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test('3 products in this category', () => pm.expect(body.totalElements).to.eql(3));",
-                  "pm.test('all belong to the category', () => {",
-                  "  const categoryId = pm.collectionVariables.get('categoryId');",
-                  "  body.content.forEach(p => pm.expect(p.categoryId).to.eql(Number(categoryId)));",
+                  "pm.test('3 employees in this department', () => pm.expect(body.totalElements).to.eql(3));",
+                  "pm.test('all belong to the department', () => {",
+                  "  const departmentId = pm.collectionVariables.get('departmentId');",
+                  "  body.content.forEach(e => pm.expect(e.departmentId).to.eql(Number(departmentId)));",
                   "});"
                 ]
               }
@@ -347,15 +348,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products?categoryId={{categoryId}}",
+              "raw": "{{baseUrl}}/api/employees?departmentId={{departmentId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"],
-              "query": [{ "key": "categoryId", "value": "{{categoryId}}" }]
+              "path": ["api", "employees"],
+              "query": [{ "key": "departmentId", "value": "{{departmentId}}" }]
             }
           }
         },
         {
-          "name": "Get Product by ID",
+          "name": "Get Employee by ID",
           "event": [
             {
               "listen": "test",
@@ -364,10 +365,10 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test('same product id', () => pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('productId'))));",
-                  "pm.test('includes categoryId and categoryName', () => {",
-                  "  pm.expect(body.categoryId).to.eql(Number(pm.collectionVariables.get('categoryId')));",
-                  "  pm.expect(body.categoryName).to.be.a('string');",
+                  "pm.test('same employee id', () => pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('employeeId'))));",
+                  "pm.test('includes departmentId and departmentName', () => {",
+                  "  pm.expect(body.departmentId).to.eql(Number(pm.collectionVariables.get('departmentId')));",
+                  "  pm.expect(body.departmentName).to.be.a('string');",
                   "});"
                 ]
               }
@@ -377,14 +378,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId}}"]
+              "path": ["api", "employees", "{{employeeId}}"]
             }
           }
         },
         {
-          "name": "Update Product",
+          "name": "Update Employee",
           "event": [
             {
               "listen": "test",
@@ -393,8 +394,9 @@
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test('status changed to DISCONTINUED', () => pm.expect(body.status).to.eql('DISCONTINUED'));",
-                  "pm.test('price updated', () => pm.expect(body.price).to.eql(29.99));"
+                  "pm.test('status changed to ON_LEAVE', () => pm.expect(body.status).to.eql('ON_LEAVE'));",
+                  "pm.test('salary updated', () => pm.expect(body.salary).to.eql(52000.00));",
+                  "pm.test('job title updated', () => pm.expect(body.jobTitle).to.eql('Senior Analyst'));"
                 ]
               }
             }
@@ -404,18 +406,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Wireless Mouse v2\",\"sku\":\"PROD-101\",\"price\":29.99,\"stockQuantity\":35,\"status\":\"DISCONTINUED\",\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"EMP01\",\"firstName\":\"Ada\",\"lastName\":\"Lovelace\",\"jobTitle\":\"Senior Analyst\",\"salary\":52000.00,\"hireDate\":\"2020-01-15\",\"status\":\"ON_LEAVE\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId}}"]
+              "path": ["api", "employees", "{{employeeId}}"]
             }
           }
         },
         {
-          "name": "Invalid Product - price below 1 (400)",
+          "name": "Invalid Employee - salary below 0.01 (400)",
           "event": [
             {
               "listen": "test",
@@ -424,9 +426,9 @@
                 "exec": [
                   "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
                   "const body = pm.response.json();",
-                  "pm.test('price field reported', () => {",
+                  "pm.test('salary field reported', () => {",
                   "  const fields = body.errors.map(e => e.field);",
-                  "  pm.expect(fields).to.include('price');",
+                  "  pm.expect(fields).to.include('salary');",
                   "});"
                 ]
               }
@@ -437,18 +439,18 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Cheap Item\",\"sku\":\"PROD-900\",\"price\":0.5,\"stockQuantity\":5,\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"EMP90\",\"firstName\":\"Low\",\"lastName\":\"Salary\",\"jobTitle\":\"Intern\",\"salary\":0.00,\"hireDate\":\"2021-01-01\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products",
+              "raw": "{{baseUrl}}/api/employees",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"]
+              "path": ["api", "employees"]
             }
           }
         },
         {
-          "name": "Invalid Product - bad SKU format (400)",
+          "name": "Invalid Employee - employee code too short (400)",
           "event": [
             {
               "listen": "test",
@@ -457,9 +459,9 @@
                 "exec": [
                   "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
                   "const body = pm.response.json();",
-                  "pm.test('sku field reported', () => {",
+                  "pm.test('empCode field reported', () => {",
                   "  const fields = body.errors.map(e => e.field);",
-                  "  pm.expect(fields).to.include('sku');",
+                  "  pm.expect(fields).to.include('empCode');",
                   "});"
                 ]
               }
@@ -470,18 +472,51 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Bad Sku\",\"sku\":\"bad sku\",\"price\":10,\"stockQuantity\":1,\"categoryId\":{{categoryId}}}",
+              "raw": "{\"empCode\":\"AB\",\"firstName\":\"Short\",\"lastName\":\"Code\",\"jobTitle\":\"Intern\",\"salary\":30000.00,\"hireDate\":\"2021-01-01\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/products",
+              "raw": "{{baseUrl}}/api/employees",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products"]
+              "path": ["api", "employees"]
             }
           }
         },
         {
-          "name": "Get Product Not Found (404)",
+          "name": "Invalid Employee - future hire date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('hireDate field reported', () => {",
+                  "  const fields = body.errors.map(e => e.field);",
+                  "  pm.expect(fields).to.include('hireDate');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"empCode\":\"EMP91\",\"firstName\":\"Future\",\"lastName\":\"Hire\",\"jobTitle\":\"Intern\",\"salary\":30000.00,\"hireDate\":\"2999-01-01\",\"departmentId\":{{departmentId}}}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Get Employee Not Found (404)",
           "event": [
             {
               "listen": "test",
@@ -499,14 +534,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/999999",
+              "raw": "{{baseUrl}}/api/employees/999999",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "999999"]
+              "path": ["api", "employees", "999999"]
             }
           }
         },
         {
-          "name": "Delete Category With Products (409)",
+          "name": "Delete Department With Employees (409)",
           "event": [
             {
               "listen": "test",
@@ -515,7 +550,7 @@
                 "exec": [
                   "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
                   "const body = pm.response.json();",
-                  "pm.test('message explains the products', () => pm.expect(body.message.toLowerCase()).to.include('still has products'));"
+                  "pm.test('message explains the employees', () => pm.expect(body.message.toLowerCase()).to.include('still has employees'));"
                 ]
               }
             }
@@ -524,9 +559,9 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/departments/{{departmentId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories", "{{categoryId}}"]
+              "path": ["api", "departments", "{{departmentId}}"]
             }
           }
         }
@@ -536,7 +571,7 @@
       "name": "3. Cleanup",
       "item": [
         {
-          "name": "Delete Product 1 (204)",
+          "name": "Delete Employee 1 (204)",
           "event": [
             {
               "listen": "test",
@@ -550,14 +585,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId}}"]
+              "path": ["api", "employees", "{{employeeId}}"]
             }
           }
         },
         {
-          "name": "Delete Product 2 (204)",
+          "name": "Delete Employee 2 (204)",
           "event": [
             {
               "listen": "test",
@@ -571,14 +606,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId2}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId2}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId2}}"]
+              "path": ["api", "employees", "{{employeeId2}}"]
             }
           }
         },
         {
-          "name": "Delete Product 3 (204)",
+          "name": "Delete Employee 3 (204)",
           "event": [
             {
               "listen": "test",
@@ -592,14 +627,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId3}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId3}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId3}}"]
+              "path": ["api", "employees", "{{employeeId3}}"]
             }
           }
         },
         {
-          "name": "Delete Category (204)",
+          "name": "Delete Department (204)",
           "event": [
             {
               "listen": "test",
@@ -613,14 +648,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/categories/{{categoryId}}",
+              "raw": "{{baseUrl}}/api/departments/{{departmentId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "categories", "{{categoryId}}"]
+              "path": ["api", "departments", "{{departmentId}}"]
             }
           }
         },
         {
-          "name": "Get Deleted Product (404)",
+          "name": "Get Deleted Employee (404)",
           "event": [
             {
               "listen": "test",
@@ -634,9 +669,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "products", "{{productId}}"]
+              "path": ["api", "employees", "{{employeeId}}"]
             }
           }
         }
