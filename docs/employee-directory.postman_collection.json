@@ -231,6 +231,34 @@
           }
         },
         {
+          "name": "Salary History Starts With HIRE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns an array', () => pm.expect(body).to.be.an('array'));",
+                  "pm.test('one opening entry', () => pm.expect(body).to.have.lengthOf(1));",
+                  "pm.test('reason is HIRE', () => pm.expect(body[0].reason).to.eql('HIRE'));",
+                  "pm.test('amount equals the starting salary', () => pm.expect(body[0].amountChange).to.eql(50000.00));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "salary-changes"]
+            }
+          }
+        },
+        {
           "name": "Create Employee 2 (EMP02)",
           "event": [
             {
@@ -395,8 +423,8 @@
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test('status changed to ON_LEAVE', () => pm.expect(body.status).to.eql('ON_LEAVE'));",
-                  "pm.test('salary updated', () => pm.expect(body.salary).to.eql(52000.00));",
-                  "pm.test('job title updated', () => pm.expect(body.jobTitle).to.eql('Senior Analyst'));"
+                  "pm.test('job title updated', () => pm.expect(body.jobTitle).to.eql('Senior Analyst'));",
+                  "pm.test('salary is untouched by a plain edit', () => pm.expect(body.salary).to.eql(50000.00));"
                 ]
               }
             }
@@ -406,9 +434,187 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\"empCode\":\"EMP01\",\"firstName\":\"Ada\",\"lastName\":\"Lovelace\",\"jobTitle\":\"Senior Analyst\",\"salary\":52000.00,\"hireDate\":\"2020-01-15\",\"status\":\"ON_LEAVE\",\"departmentId\":{{departmentId}}}",
+              "raw": "{\"empCode\":\"EMP01\",\"firstName\":\"Ada\",\"lastName\":\"Lovelace\",\"jobTitle\":\"Senior Analyst\",\"hireDate\":\"2020-01-15\",\"status\":\"ON_LEAVE\",\"departmentId\":{{departmentId}}}",
               "options": { "raw": { "language": "json" } }
             },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}"]
+            }
+          }
+        },
+        {
+          "name": "Apply Raise (+5000)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Location header set', () => pm.response.to.have.header('Location'));",
+                  "const body = pm.response.json();",
+                  "pm.test('reason echoed back', () => pm.expect(body.reason).to.eql('RAISE'));",
+                  "pm.test('amount echoed back', () => pm.expect(body.amountChange).to.eql(5000.00));",
+                  "pm.test('current salary reflects the change', () => pm.expect(body.currentSalary).to.eql(55000.00));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountChange\":5000.00,\"reason\":\"RAISE\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "salary-changes"]
+            }
+          }
+        },
+        {
+          "name": "Salary Change - Employee Not Found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test('message mentions not found', () => pm.expect(body.message.toLowerCase()).to.include('not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountChange\":1000.00,\"reason\":\"BONUS\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/999999/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "999999", "salary-changes"]
+            }
+          }
+        },
+        {
+          "name": "Deduction Below Zero (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test('message explains the floor', () => pm.expect(body.message).to.include('below 0'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountChange\":-100000.00,\"reason\":\"DEDUCTION\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "salary-changes"]
+            }
+          }
+        },
+        {
+          "name": "Zero Amount (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('message explains the zero', () => pm.expect(body.message).to.include('zero'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountChange\":0.00,\"reason\":\"ADJUSTMENT\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "salary-changes"]
+            }
+          }
+        },
+        {
+          "name": "Manual HIRE Rejected (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('message explains HIRE is automatic', () => pm.expect(body.message).to.include('HIRE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amountChange\":1000.00,\"reason\":\"HIRE\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}/salary-changes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees", "{{employeeId}}", "salary-changes"]
+            }
+          }
+        },
+        {
+          "name": "Delete Employee With Salary History (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test('message explains the history', () => pm.expect(body.message).to.include('cannot be deleted'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
               "host": ["{{baseUrl}}"],
@@ -571,27 +777,6 @@
       "name": "3. Cleanup",
       "item": [
         {
-          "name": "Delete Employee 1 (204)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "employees", "{{employeeId}}"]
-            }
-          }
-        },
-        {
           "name": "Delete Employee 2 (204)",
           "event": [
             {
@@ -634,27 +819,6 @@
           }
         },
         {
-          "name": "Delete Department (204)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/departments/{{departmentId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "departments", "{{departmentId}}"]
-            }
-          }
-        },
-        {
           "name": "Get Deleted Employee (404)",
           "event": [
             {
@@ -669,9 +833,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "raw": "{{baseUrl}}/api/employees/{{employeeId2}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "employees", "{{employeeId}}"]
+              "path": ["api", "employees", "{{employeeId2}}"]
             }
           }
         }

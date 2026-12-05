@@ -36,9 +36,14 @@ Then either press **Run** on the collection in Postman, or use Newman:
 npx newman run docs/employee-directory.postman_collection.json --env-var baseUrl=http://localhost:8080
 ```
 
-Expected: 23 requests, 55 assertions, 0 failures.
+Expected: 28 requests, 73 assertions, 0 failures.
 
 Restore the demo rows afterwards with `source docs/week13/seed.sql`.
+
+The collection deliberately leaves one employee behind: it applies a raise to
+`EMP01` and then proves the delete guard returns `409`, so that employee still
+has salary history when the run ends. `reset.sql` clears it (and any test
+department) before the next run.
 
 ## Week 13 documents
 
@@ -57,5 +62,5 @@ Restore the demo rows afterwards with `source docs/week13/seed.sql`.
 | Folder | Endpoints |
 |---|---|
 | 1. Departments | POST (201 + Location), GET list, GET by id, PUT, duplicate name (409), missing id (404) |
-| 2. Employees | POST (201), paginated list with `page/size/sort`, filter by `departmentId`, GET by id, PUT, invalid salary (400), invalid employee code (400), future hire date (400), missing id (404), delete guarded department (409) |
-| 3. Cleanup | DELETE employees (204), DELETE department (204), GET deleted employee (404) |
+| 2. Employees | POST (201 + opening HIRE ledger entry), paginated list with `page/size/sort`, filter by `departmentId`, GET by id, PUT (salary not editable), GET salary history, POST salary change (201), unknown employee (404), deduction below zero (409), zero amount (400), manual HIRE (400), delete with history (409), invalid salary (400), invalid employee code (400), future hire date (400), missing id (404), delete guarded department (409) |
+| 3. Cleanup | DELETE two employees that only have the opening HIRE row (204), GET deleted employee (404) |
