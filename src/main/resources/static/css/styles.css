@@ -93,22 +93,22 @@ body {
   border-radius: 8px;
 }
 
-.products { width: 100%; border-collapse: collapse; font-size: .92rem; }
-.products th,
-.products td {
+.employees { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.employees th,
+.employees td {
   text-align: left;
   padding: .55rem .5rem;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
-.products thead th {
+.employees thead th {
   font-size: .72rem;
   text-transform: uppercase;
   letter-spacing: .04em;
   color: var(--muted);
 }
-.products tbody tr:hover { background: #f2f6ff; }
-.products .num { text-align: right; font-variant-numeric: tabular-nums; }
+.employees tbody tr:hover { background: #f2f6ff; }
+.employees .num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .badge {
   display: inline-block;
@@ -118,7 +118,8 @@ body {
   font-weight: 600;
 }
 .badge-active { background: #e7f6ec; color: var(--ok); }
-.badge-discontinued { background: #fdecea; color: var(--danger); }
+.badge-on_leave { background: #fff4e5; color: var(--warn); }
+.badge-inactive { background: #fdecea; color: var(--danger); }
 
 button { font: inherit; cursor: pointer; }
 .link-button {

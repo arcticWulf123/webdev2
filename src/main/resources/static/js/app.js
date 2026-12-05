@@ -6,15 +6,15 @@
   const state = {
     page: 0,
     totalPages: 1,
-    categoryId: "",
+    departmentId: "",
   };
 
   const els = {
-    categoryFilter: document.querySelector("#category-filter"),
+    departmentFilter: document.querySelector("#department-filter"),
     status: document.querySelector("#list-status"),
     retry: document.querySelector("#retry"),
-    table: document.querySelector("#product-table"),
-    rows: document.querySelector("#product-rows"),
+    table: document.querySelector("#employee-table"),
+    rows: document.querySelector("#employee-rows"),
     prev: document.querySelector("#prev-page"),
     next: document.querySelector("#next-page"),
     pageIndicator: document.querySelector("#page-indicator"),
@@ -24,13 +24,13 @@
     detailFields: document.querySelector("#detail-fields"),
   };
 
-  const priceFormatter = new Intl.NumberFormat("en-US", {
+  const salaryFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
   });
 
-  function formatPrice(value) {
-    return priceFormatter.format(Number(value));
+  function formatSalary(value) {
+    return salaryFormatter.format(Number(value));
   }
 
   function setListStatus(message, kind = "info") {
@@ -51,7 +51,7 @@
 
   /* ---------- list ---------- */
 
-  async function loadProducts() {
+  async function loadEmployees() {
     setListStatus("Loading…", "loading");
     els.table.hidden = true;
     els.rows.replaceChildren();
@@ -62,10 +62,10 @@
       page: String(state.page),
       size: String(PAGE_SIZE),
     });
-    if (state.categoryId) params.set("categoryId", state.categoryId);
+    if (state.departmentId) params.set("departmentId", state.departmentId);
 
     try {
-      const page = await getJson(`/api/products?${params}`);
+      const page = await getJson(`/api/employees?${params}`);
       const rows = page.content;
 
       // The list endpoint returns a Page object, not an array. Guard against
@@ -79,14 +79,14 @@
 
       if (rows.length === 0) {
         setListStatus(
-          state.categoryId
-            ? "No products match this filter."
-            : "No products yet.",
+          state.departmentId
+            ? "No employees match this department."
+            : "No employees yet.",
           "empty",
         );
       } else {
         setListStatus(
-          `Showing ${rows.length} of ${page.totalElements} products.`,
+          `Showing ${rows.length} of ${page.totalElements} employees.`,
           "info",
         );
       }
@@ -104,16 +104,16 @@
       return;
     }
 
-    for (const product of rows) {
+    for (const employee of rows) {
       const tr = document.createElement("tr");
       tr.append(
-        cell(product.name),
-        cell(product.sku),
-        cell(product.categoryName),
-        cell(formatPrice(product.price), "num"),
-        cell(String(product.stockQuantity), "num"),
-        statusCell(product.status),
-        detailCell(product.id),
+        cell(employee.fullName),
+        cell(employee.empCode),
+        cell(employee.departmentName),
+        cell(employee.jobTitle),
+        cell(formatSalary(employee.salary), "num"),
+        statusCell(employee.status),
+        detailCell(employee.id),
       );
       els.rows.append(tr);
     }
@@ -143,7 +143,7 @@
     button.type = "button";
     button.className = "link-button";
     button.textContent = "View";
-    button.addEventListener("click", () => loadProduct(id));
+    button.addEventListener("click", () => loadEmployee(id));
     td.append(button);
     return td;
   }
@@ -160,89 +160,90 @@
     els.next.disabled = number >= totalPages - 1;
   }
 
-  /* ---------- categories ---------- */
+  /* ---------- departments ---------- */
 
-  async function loadCategories() {
+  async function loadDepartments() {
     try {
-      const categories = await getJson("/api/categories");
+      const departments = await getJson("/api/departments");
 
-      // Raw array here, not a Page. Different shape from the product list.
-      if (!Array.isArray(categories)) throw new Error("Unexpected category response");
+      // Raw array here, not a Page. Different shape from the employee list.
+      if (!Array.isArray(departments)) throw new Error("Unexpected department response");
 
-      for (const category of categories) {
+      for (const department of departments) {
         const option = document.createElement("option");
-        option.value = String(category.id);
-        option.textContent = category.name;
-        els.categoryFilter.append(option);
+        option.value = String(department.id);
+        option.textContent = department.name;
+        els.departmentFilter.append(option);
       }
     } catch (error) {
-      els.categoryFilter.disabled = true;
-      setListStatus(`Category filter unavailable. ${describe(error)}`, "error");
+      els.departmentFilter.disabled = true;
+      setListStatus(`Department filter unavailable. ${describe(error)}`, "error");
     }
   }
 
   /* ---------- detail ---------- */
 
-  async function loadProduct(id) {
+  async function loadEmployee(id) {
     setDetailStatus("Loading…", "loading");
     els.detailFields.hidden = true;
 
     try {
-      const product = await getJson(`/api/products/${encodeURIComponent(id)}`);
-      renderDetail(product);
+      const employee = await getJson(`/api/employees/${encodeURIComponent(id)}`);
+      renderDetail(employee);
       setDetailStatus("", "info");
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
-        setDetailStatus(`No product exists with ID ${id}.`, "not-found");
+        setDetailStatus(`No employee exists with ID ${id}.`, "not-found");
       } else {
         setDetailStatus(describe(error), "error");
       }
     }
   }
 
-  function renderDetail(product) {
-    document.querySelector("#detail-name").textContent = product.name;
-    document.querySelector("#detail-sku").textContent = product.sku;
-    document.querySelector("#detail-category").textContent = product.categoryName;
-    document.querySelector("#detail-price").textContent = formatPrice(product.price);
-    document.querySelector("#detail-stock").textContent = String(product.stockQuantity);
-    document.querySelector("#detail-status-value").textContent = product.status;
-    document.querySelector("#detail-id-value").textContent = String(product.id);
+  function renderDetail(employee) {
+    document.querySelector("#detail-name").textContent = employee.fullName;
+    document.querySelector("#detail-code").textContent = employee.empCode;
+    document.querySelector("#detail-department").textContent = employee.departmentName;
+    document.querySelector("#detail-job-title").textContent = employee.jobTitle;
+    document.querySelector("#detail-salary").textContent = formatSalary(employee.salary);
+    document.querySelector("#detail-hire-date").textContent = employee.hireDate;
+    document.querySelector("#detail-status-value").textContent = employee.status;
+    document.querySelector("#detail-id-value").textContent = String(employee.id);
 
     els.detailFields.hidden = false;
   }
 
   /* ---------- wiring ---------- */
 
-  els.categoryFilter.addEventListener("change", () => {
-    state.categoryId = els.categoryFilter.value;
+  els.departmentFilter.addEventListener("change", () => {
+    state.departmentId = els.departmentFilter.value;
     state.page = 0; // a filter change can leave the old page out of range
-    loadProducts();
+    loadEmployees();
   });
 
   els.prev.addEventListener("click", () => {
     if (state.page > 0) {
       state.page -= 1;
-      loadProducts();
+      loadEmployees();
     }
   });
 
   els.next.addEventListener("click", () => {
     if (state.page < state.totalPages - 1) {
       state.page += 1;
-      loadProducts();
+      loadEmployees();
     }
   });
 
-  els.retry.addEventListener("click", loadProducts);
+  els.retry.addEventListener("click", loadEmployees);
 
   els.detailForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const raw = els.detailId.value.trim();
     if (!raw) return;
-    loadProduct(raw);
+    loadEmployee(raw);
   });
 
-  loadProducts();
-  loadCategories();
+  loadEmployees();
+  loadDepartments();
 })();
