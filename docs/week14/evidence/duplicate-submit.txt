@@ -1,0 +1,17 @@
+Week 14 duplicate-submit evidence
+Three native .click() calls on the same button in one tick, with no await in between,
+which is the worst case a double click can produce.
+
+Create employee: 3 clicks -> 1 POST /api/employees request(s)
+Employee rows with empCode DBL01: 1
+Created id: 16
+Apply change: 3 clicks -> 1 POST request(s)
+Ledger rows (HIRE + one BONUS expected): 2
+Salary after the single bonus: 31000
+
+POST requests captured in this run:
+  POST http://localhost:8080/api/employees {"empCode":"DBL01","firstName":"Double","lastName":"Click","jobTitle":"Test Subject","hireDate":"2024-02-02","status":"ACTIVE","departmentId":1,"salary":30000}
+  POST http://localhost:8080/api/employees/16/salary-changes {"amountChange":1000,"reason":"BONUS"}
+
+withPending() sets button.disabled synchronously before the first await, so clicks
+2 and 3 land on a disabled button and never reach the handler.

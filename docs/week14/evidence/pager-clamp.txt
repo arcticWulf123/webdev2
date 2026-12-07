@@ -1,0 +1,14 @@
+Week 14 pager evidence - deleting the last record on the last page
+15 employees, page size 5 -> 3 pages. The browser was on page 3.
+Employees 11, 13, 14, 15 (page 3, no salary history) and employee 10 were
+deleted through the detail panel. Total fell to 10 = 2 full pages, so page 3
+no longer exists; the list must land on page 2 instead of showing a blank page.
+
+on last page: {"status":"Showing 5 of 15 employees.","indicator":"Page 3 of 3","rows":["11","12","13","14","15"]}
+after deleting 11: {"status":"Showing 4 of 14 employees.","indicator":"Page 3 of 3","rows":["12","13","14","15"]}
+after deleting 13: {"status":"Showing 3 of 13 employees.","indicator":"Page 3 of 3","rows":["12","14","15"]}
+after deleting 14: {"status":"Showing 2 of 12 employees.","indicator":"Page 3 of 3","rows":["12","15"]}
+after deleting 15: {"status":"Showing 1 of 11 employees.","indicator":"Page 3 of 3","rows":["12"]}
+after deleting 10: {"status":"Showing 5 of 10 employees.","indicator":"Page 2 of 2","rows":["6","7","8","9","12"]}
+
+Final URL of the reloaded list request is page=1 (0-based), i.e. page 2 of 2.

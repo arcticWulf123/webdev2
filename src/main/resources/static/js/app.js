@@ -32,6 +32,7 @@
     editEmployee: document.querySelector("#edit-employee"),
 
     salaryForm: document.querySelector("#salary-form"),
+    salarySubmit: document.querySelector("#salary-form button"),
     salaryAmount: document.querySelector("#salary-amount"),
     salaryReason: document.querySelector("#salary-reason"),
     salaryStatus: document.querySelector("#salary-status"),
@@ -111,6 +112,27 @@
     return `Unexpected response: ${error.message}`;
   }
 
+  /**
+   * Runs one mutation at a time per button. `await` pauses this function but
+   * not the page, so a second click can enter the handler while the first
+   * request is still in flight. Disabling the button and checking it first
+   * makes the second click a no-op; `finally` re-enables it on success, 4xx
+   * and network failure alike.
+   *
+   * `return await task()` matters: `return task()` would run `finally` as soon
+   * as the promise is returned, before the request finishes.
+   */
+  async function withPending(button, task) {
+    if (button.disabled) return undefined;
+
+    button.disabled = true;
+    try {
+      return await task();
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   /* ---------- list ---------- */
 
   async function loadEmployees() {
@@ -134,7 +156,17 @@
       // a changed contract instead of silently rendering nothing.
       if (!Array.isArray(rows)) throw new Error("Unexpected list response");
 
-      state.totalPages = Number(page.totalPages) || 0;
+      const totalPages = Number(page.totalPages) || 0;
+      state.totalPages = totalPages;
+
+      // Deleting the only row on the last page leaves `page` past the end.
+      // Move to the last valid page and refetch instead of showing a blank
+      // list with a pager pointing nowhere. One retry is enough.
+      const maxPage = Math.max(0, totalPages - 1);
+      if (state.page > maxPage) {
+        state.page = maxPage;
+        return loadEmployees();
+      }
 
       renderRows(rows);
       renderPager(page);
@@ -282,7 +314,7 @@
       remove.type = "button";
       remove.className = "link-button danger-text";
       remove.textContent = "Delete";
-      remove.addEventListener("click", () => deleteDepartment(department));
+      remove.addEventListener("click", () => deleteDepartment(department, remove));
 
       actions.append(edit, remove);
       li.append(name, actions);
@@ -443,63 +475,71 @@
     els.employeeForm.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  els.employeeForm.addEventListener("submit", async (event) => {
+  els.employeeForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    clearFieldErrors(EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
-    setStatus(els.employeeFormStatus, "", "info");
+    withPending(els.employeeSubmit, async () => {
+      clearFieldErrors(EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+      setStatus(els.employeeFormStatus, "", "info");
 
-    const editingId = state.editingEmployeeId;
-    const payload = employeePayload();
+      const editingId = state.editingEmployeeId;
+      const payload = employeePayload();
 
-    try {
-      if (editingId) {
-        await sendJson("PUT", `/api/employees/${editingId}`, payload);
-        resetEmployeeForm();
-        setStatus(els.employeeFormStatus, "Employee updated.", "ok");
-        await loadEmployees();
-        if (state.detailEmployeeId === editingId) await loadEmployee(editingId);
-      } else {
-        payload.salary = Number(els.salary.value);
-        const created = await sendJson("POST", "/api/employees", payload);
-        resetEmployeeForm();
-        setStatus(
-          els.employeeFormStatus,
-          `Employee ${created.empCode} created with ID ${created.id}.`,
-          "ok",
-        );
+      try {
+        if (editingId) {
+          await sendJson("PUT", `/api/employees/${editingId}`, payload);
+          resetEmployeeForm();
+          setStatus(els.employeeFormStatus, "Employee updated.", "ok");
+          await loadEmployees();
+          if (state.detailEmployeeId === editingId) await loadEmployee(editingId);
+        } else {
+          payload.salary = Number(els.salary.value);
+          const created = await sendJson("POST", "/api/employees", payload);
+          resetEmployeeForm();
+          setStatus(
+            els.employeeFormStatus,
+            `Employee ${created.empCode} created with ID ${created.id}.`,
+            "ok",
+          );
 
-        // A department filter would hide a record created in another
-        // department, so drop it before revealing the new row.
-        if (state.departmentId && state.departmentId !== String(created.departmentId)) {
-          state.departmentId = "";
-          els.departmentFilter.value = "";
+          // A department filter would hide a record created in another
+          // department, so drop it before revealing the new row.
+          if (state.departmentId && state.departmentId !== String(created.departmentId)) {
+            state.departmentId = "";
+            els.departmentFilter.value = "";
+          }
+
+          await revealEmployee(created.id);
         }
-
-        await revealEmployee(created.id);
+      } catch (error) {
+        handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
       }
-    } catch (error) {
-      handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
-    }
+    });
   });
 
   els.employeeCancel.addEventListener("click", resetEmployeeForm);
 
-  els.employeeDelete.addEventListener("click", async () => {
+  els.employeeDelete.addEventListener("click", () => {
     const id = state.editingEmployeeId;
     if (!id) return;
 
-    if (!window.confirm(`Delete employee ${id}? This cannot be undone.`)) return;
+    const selected = state.selectedEmployee;
+    const label = selected
+      ? `${selected.fullName} (${selected.empCode})`
+      : `employee ${id}`;
 
-    try {
-      await sendJson("DELETE", `/api/employees/${id}`);
-      resetEmployeeForm();
-      clearDetail();
-      setStatus(els.employeeFormStatus, `Employee ${id} deleted.`, "ok");
-      state.page = 0;
-      await loadEmployees();
-    } catch (error) {
-      handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
-    }
+    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+
+    withPending(els.employeeDelete, async () => {
+      try {
+        await sendJson("DELETE", `/api/employees/${id}`);
+        resetEmployeeForm();
+        clearDetail();
+        setStatus(els.employeeFormStatus, `Employee ${label} deleted.`, "ok");
+        await loadEmployees();
+      } catch (error) {
+        handleFormError(error, els.employeeFormStatus, EMPLOYEE_ERROR_IDS, EMPLOYEE_INPUT_IDS);
+      }
+    });
   });
 
   els.editEmployee.addEventListener("click", () => {
@@ -508,30 +548,32 @@
 
   /* ---------- salary change ---------- */
 
-  els.salaryForm.addEventListener("submit", async (event) => {
+  els.salaryForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const id = state.detailEmployeeId;
     if (!id) return;
 
-    setStatus(els.salaryStatus, "", "info");
+    withPending(els.salarySubmit, async () => {
+      setStatus(els.salaryStatus, "", "info");
 
-    try {
-      const result = await sendJson("POST", `/api/employees/${id}/salary-changes`, {
-        amountChange: Number(els.salaryAmount.value),
-        reason: els.salaryReason.value,
-      });
+      try {
+        const result = await sendJson("POST", `/api/employees/${id}/salary-changes`, {
+          amountChange: Number(els.salaryAmount.value),
+          reason: els.salaryReason.value,
+        });
 
-      setStatus(
-        els.salaryStatus,
-        `${result.reason} applied. Salary is now ${formatSalary(result.currentSalary)}.`,
-        "ok",
-      );
-      els.salaryAmount.value = "";
-      await loadEmployee(id);
-      await loadEmployees();
-    } catch (error) {
-      setStatus(els.salaryStatus, describe(error), "error");
-    }
+        setStatus(
+          els.salaryStatus,
+          `${result.reason} applied. Salary is now ${formatSalary(result.currentSalary)}.`,
+          "ok",
+        );
+        els.salaryAmount.value = "";
+        await loadEmployee(id);
+        await loadEmployees();
+      } catch (error) {
+        setStatus(els.salaryStatus, describe(error), "error");
+      }
+    });
   });
 
   /* ---------- department form ---------- */
@@ -557,52 +599,56 @@
     els.departmentForm.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  els.departmentForm.addEventListener("submit", async (event) => {
+  els.departmentForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    clearFieldErrors(DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
-    setStatus(els.departmentFormStatus, "", "info");
+    withPending(els.departmentSubmit, async () => {
+      clearFieldErrors(DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
+      setStatus(els.departmentFormStatus, "", "info");
 
-    const editingId = state.editingDepartmentId;
-    const name = els.departmentName.value.trim();
+      const editingId = state.editingDepartmentId;
+      const name = els.departmentName.value.trim();
 
-    try {
-      if (editingId) {
-        await sendJson("PUT", `/api/departments/${editingId}`, { name });
-        resetDepartmentForm();
-        setStatus(els.departmentFormStatus, "Department renamed.", "ok");
-      } else {
-        const created = await sendJson("POST", "/api/departments", { name });
-        resetDepartmentForm();
-        setStatus(
-          els.departmentFormStatus,
-          `Department ${created.name} created with ID ${created.id}.`,
-          "ok",
-        );
+      try {
+        if (editingId) {
+          await sendJson("PUT", `/api/departments/${editingId}`, { name });
+          resetDepartmentForm();
+          setStatus(els.departmentFormStatus, "Department renamed.", "ok");
+        } else {
+          const created = await sendJson("POST", "/api/departments", { name });
+          resetDepartmentForm();
+          setStatus(
+            els.departmentFormStatus,
+            `Department ${created.name} created with ID ${created.id}.`,
+            "ok",
+          );
+        }
+        await loadDepartments();
+        await loadEmployees();
+      } catch (error) {
+        handleFormError(error, els.departmentFormStatus, DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
       }
-      await loadDepartments();
-      await loadEmployees();
-    } catch (error) {
-      handleFormError(error, els.departmentFormStatus, DEPARTMENT_ERROR_IDS, DEPARTMENT_INPUT_IDS);
-    }
+    });
   });
 
   els.departmentCancel.addEventListener("click", resetDepartmentForm);
 
-  async function deleteDepartment(department) {
+  function deleteDepartment(department, button) {
     if (!window.confirm(`Delete department "${department.name}"?`)) return;
 
-    try {
-      await sendJson("DELETE", `/api/departments/${department.id}`);
-      setStatus(els.departmentFormStatus, `Department ${department.name} deleted.`, "ok");
-      if (state.departmentId === String(department.id)) {
-        state.departmentId = "";
-        state.page = 0;
+    withPending(button, async () => {
+      try {
+        await sendJson("DELETE", `/api/departments/${department.id}`);
+        setStatus(els.departmentFormStatus, `Department ${department.name} deleted.`, "ok");
+        if (state.departmentId === String(department.id)) {
+          state.departmentId = "";
+          state.page = 0;
+        }
+        await loadDepartments();
+        await loadEmployees();
+      } catch (error) {
+        setStatus(els.departmentFormStatus, describe(error), "error");
       }
-      await loadDepartments();
-      await loadEmployees();
-    } catch (error) {
-      setStatus(els.departmentFormStatus, describe(error), "error");
-    }
+    });
   }
 
   /* ---------- wiring ---------- */

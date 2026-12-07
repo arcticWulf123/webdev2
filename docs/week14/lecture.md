@@ -41,6 +41,23 @@ ledger honest.
 | `EmployeeUpdateDTO` | `PUT /api/employees/{id}` | code, names, title, hire date, status, department | **salary** |
 | `SalaryChangeRequestDTO` | `POST /salary-changes` | `amountChange`, `reason` | salary itself — the server computes it |
 
+### `PUT`, not `PATCH`
+
+Both methods update a row; they differ in what the body promises.
+
+- `PUT` means "this body is the complete new state of the updatable fields".
+  Every field the client may change must be present; a missing field is treated
+  as the new value, not as "leave it alone".
+- `PATCH` means "here are the fields that changed, leave the rest untouched".
+
+This API uses `PUT`: `EmployeeUpdateDTO` requires code, names, title, hire date,
+status and department, and the form always sends all six. Salary is excluded
+from the DTO entirely, so it is not part of the representation at all — the
+server cannot be tricked into changing pay through an edit. If the API later
+advertised `PATCH`, the DTO would need optional fields plus a rule for
+distinguishing "absent" from "null"; we avoid that complexity because the form
+always has all the values.
+
 Why salary is not editable through `PUT`:
 
 - A plain edit would change `employee.salary` without adding a ledger row, so
@@ -69,7 +86,7 @@ reasons: `RAISE`, `BONUS`, `DEDUCTION`, `ADJUSTMENT`.
 ```java
 @Transactional
 public SalaryChangeResponseDTO applySalaryChange(Long employeeId, SalaryChangeRequestDTO request) {
-    Employee employee = getEmployee(employeeId);          // read
+    Employee employee = getEmployeeForUpdate(employeeId);  // read + row lock
 
     if (request.reason() == SalaryChangeReason.HIRE) {
         throw new InvalidSalaryChangeException("...");    // 400, nothing written
@@ -110,6 +127,51 @@ Two pitfalls worth knowing now:
   private method, or `this.applySalaryChange(...)`, bypasses it.
 - The exception must leave the method. Catching it and returning normally would
   commit the first write.
+
+### Concurrency: the transaction is atomic, but not isolated
+
+`@Transactional` guarantees "both writes or neither". It does **not** stop two
+transactions from reading the same row at the same time:
+
+```
+A reads 43650 -> writes 44650, ledger +1000 -> commit
+B reads 43650 -> writes 44650, ledger +1000 -> commit
+```
+
+Both ledger rows exist, but the second `UPDATE` overwrote the first with the
+same number it read. Salary stays 44650 while the ledger says 45650, so
+`drift` becomes `-1000`. Atomicity without isolation still corrupts data.
+
+The fix is a row lock, declared on a dedicated repository method:
+
+```java
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("select e from Employee e where e.id = :id")
+Optional<Employee> findByIdForUpdate(@Param("id") Long id);
+```
+
+- `PESSIMISTIC_WRITE` makes Hibernate emit `SELECT ... FOR UPDATE`. MySQL locks
+  that row until the transaction ends, so B's `SELECT` waits.
+- Inside `@Transactional`, the lock is held from that read until commit or
+  rollback. Outside a transaction it would be released immediately, so these
+  annotations only make sense together.
+- The `@Query` is needed because Spring cannot derive a query from
+  `findByIdForUpdate` — `ForUpdate` is not an entity field. JPQL uses entity and
+  field names, not table and column names.
+- A separate method keeps the lock off `findAll` and `findById`; locking every
+  read would serialize the whole application for no benefit.
+- `delete()` uses the same locked lookup, so a salary change cannot commit
+  between the "has history?" check and the `DELETE`.
+
+The trade-off: the second request waits a few milliseconds. The alternative,
+optimistic locking (`@Version`), lets both proceed and returns `409` to the
+loser, but needs an extra column and a retry in the UI. For one short
+read-add-write, pessimistic is less code.
+
+Evidence: `evidence/concurrency-sql.txt` sends two `+1000` requests in parallel.
+They answer `44650.00` and `45650.00` (the second waited, then read the first
+value), the ledger holds both rows, and `drift` stays `0.00` for the whole
+table.
 
 ### Proving the rollback
 
@@ -182,6 +244,62 @@ sets `aria-invalid="true"`. Any other failure (404, 409, 500, network) writes on
 sentence in the form's status line. Both use `textContent`; there is no
 `innerHTML` anywhere in the frontend, so a message from the server cannot inject
 markup.
+
+### One request per button
+
+`await` pauses the handler, not the page. A user can click **Create** twice
+while the first `POST` is still in flight, and both requests reach the server:
+
+- employee create: the second request hits the unique `emp_code` constraint and
+  answers `409` — after the first one already succeeded, so the user sees an
+  error for a successful action;
+- salary change: there is no unique constraint, so a double click applies the
+  raise **twice**.
+
+So every write button goes through one helper:
+
+```js
+async function withPending(button, task) {
+  if (button.disabled) return undefined; // second click does nothing
+  button.disabled = true;
+  try {
+    return await task();                 // wait for the request
+  } finally {
+    button.disabled = false;             // success, 4xx and network error
+  }
+}
+```
+
+Two details matter. `finally` is why a validation error still leaves the form
+usable. And it must be `return await task()`, not `return task()`: returning the
+promise does not wait for it, so `finally` would re-enable the button while the
+request is still running.
+
+This is a usability guard, not a security control — a direct API client can
+still send the request twice. Data correctness is protected by the row lock
+below and by the database constraints.
+
+### Paging after a delete
+
+The list is fetched with `page` and `size`. Deleting the last row on the last
+page leaves `page` pointing past the end, so the next fetch returns an empty
+`content` array and the user sees a blank table with a pager that says
+"Page 4 of 3".
+
+The reload compares the requested page with the page count in the response:
+
+```js
+const maxPage = Math.max(0, totalPages - 1);
+if (state.page > maxPage) {
+  state.page = maxPage;
+  return loadEmployees();   // one extra fetch, then render
+}
+```
+
+Moving to the last valid page keeps the filter and any surrounding context,
+which is friendlier than resetting to page 1. Evidence
+`evidence/pager-clamp.txt` starts on page 3 of 3, deletes five records until
+only 10 remain, and the list lands on page 2 of 2 with rows 6–9 and 12.
 
 ### Two UI details that were bugs first
 

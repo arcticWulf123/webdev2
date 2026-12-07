@@ -107,7 +107,9 @@ public class EmployeeService {
 
     @Transactional
     public void delete(Long id) {
-        Employee employee = getEmployee(id);
+        // Same lock as the salary workflow: a concurrent salary change must
+        // not commit history between the guard check and this delete.
+        Employee employee = getEmployeeForUpdate(id);
 
         if (salaryChangeRepository.existsByEmployeeIdAndReasonNot(id, SalaryChangeReason.HIRE)) {
             throw new EmployeeHasSalaryChangesException(
@@ -138,7 +140,10 @@ public class EmployeeService {
      */
     @Transactional
     public SalaryChangeResponseDTO applySalaryChange(Long employeeId, SalaryChangeRequestDTO request) {
-        Employee employee = getEmployee(employeeId);
+        // Row lock, not a plain read: two managers submitting at once would
+        // otherwise both read the old salary and the later write would win,
+        // while both ledger rows survive and `drift` turns non-zero.
+        Employee employee = getEmployeeForUpdate(employeeId);
 
         if (request.reason() == SalaryChangeReason.HIRE) {
             throw new InvalidSalaryChangeException(
@@ -168,6 +173,15 @@ public class EmployeeService {
 
     private Employee getEmployee(Long id) {
         return employeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
+    }
+
+    /**
+     * Used by the two write paths that must not race: salary changes and
+     * delete. The lock is released when the surrounding transaction ends.
+     */
+    private Employee getEmployeeForUpdate(Long id) {
+        return employeeRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
     }
 

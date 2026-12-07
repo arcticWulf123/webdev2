@@ -1,0 +1,28 @@
+﻿Week 14 concurrency evidence - two simultaneous RAISE +1000 requests for employee 5
+MySQL 9.7.2 on 127.0.0.1:3307, database infoman1_week8
+
+== BEFORE ==
+employee_id	current_salary	change_count	ledger_total	drift
+5	43650.00	1	43650.00	0.00
+
+== TWO PARALLEL REQUESTS (sent at the same time) ==
+request 1 -> 201 currentSalary=44650.00 reason=RAISE
+request 2 -> 201 currentSalary=45650.00 reason=RAISE
+
+== AFTER ==
+employee_id	current_salary	change_count	ledger_total	drift
+5	45650.00	3	45650.00	0.00
+
+== LEDGER ROWS FOR EMPLOYEE 5 ==
+id	amount_change	reason
+5	43650.00	HIRE
+22	1000.00	RAISE
+23	1000.00	RAISE
+
+== WHOLE TABLE INTEGRITY CHECK ==
+disagreeing_rows
+0
+
+Second request reported 45650.00 and the first 44650.00: the row lock made the
+second transaction wait and read the first one's committed salary. Both ledger
+rows exist, so current_salary == ledger_total and drift is 0.00.

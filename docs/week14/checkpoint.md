@@ -31,6 +31,10 @@ view) still works, and the branch adds write access.
 | R12 | The UI keeps its loading / empty / failure states | `setListStatus()` with `loading`, `empty`, `error`; Retry button; `setStatus` for forms | Stop the app, click Retry; IT filter | Pass — unchanged from week 13; forms show one-sentence failures |
 | R13 | Rendered values are text, never HTML | Every write uses `textContent` / `document.createElement`; no `innerHTML` in `static/` | `rg "innerHTML" src/main/resources/static` | Pass — no matches |
 | R14 | The contract suite covers the new workflow | `docs/employee-directory.postman_collection.json` | `npx newman run …` on an empty employee table | Pass — **28 requests, 73 assertions, 0 failures** |
+| R15 | A second click cannot send a second mutation | `withPending(button, task)` in `app.js`; `disabled` checked and restored in `finally` | Three `click()` calls in one tick on *Create* and on *Apply change* | Pass — 1 `POST`, 1 employee, 1 ledger row (`evidence/duplicate-submit.txt`) |
+| R16 | Simultaneous salary changes cannot lose an update | `EmployeeRepository.findByIdForUpdate` with `@Lock(PESSIMISTIC_WRITE)`; used by `applySalaryChange` and `delete` | Two parallel `+1000` requests for employee 5 | Pass — `44650.00` then `45650.00`; ledger 2 rows; `drift 0.00` |
+| R17 | Deleting the last row on the last page lands on a valid page | Page clamp in `loadEmployees()` (`state.page > totalPages - 1` → refetch last page) | From page 3 of 3, delete until 10 rows remain | Pass — lands on page 2 of 2, rows 6-9 and 12 |
+| R18 | The delete confirmation identifies the record | `window.confirm` uses `fullName (empCode)` | Read the dialog before confirming | Pass — "Delete Network Proof (NET01)?" |
 
 ---
 
@@ -128,6 +132,13 @@ to the Java transaction.
 | Department create / rename / delete | `201` / `200` / `204` | all three applied; dropdown refreshed | Pass |
 | Empty department filter | empty state, "Page 0 of 0" | as expected | Pass |
 | Demo data after reseed | 15 employees, 20 rows, drift 0 | 15 / 20 / `0.00` | Pass |
+| Double-click *Create employee* | one `201`, one row | 3 clicks → 1 `POST`, 1 `DBL01` row; salary: 3 clicks → 1 `POST`, 2 ledger rows (HIRE + BONUS) | Pass |
+| Two parallel `+1000` raises (employee 5) | serialized; ledger matches salary | `44650.00` and `45650.00`; `current_salary 45650.00 = ledger_total 45650.00`, `drift 0.00` | Pass |
+| Delete the last four rows on page 3 of 3, then one more record | pager moves to the last valid page | "Page 2 of 2", rows 6, 7, 8, 9, 12 | Pass |
+| Reload the page after a create | the row is still there | `NET01` present after `F5`, full row text matched | Pass |
+| Detail for id 9999 | clear not-found message | "No employee exists with ID 9999." (`404`) | Pass |
+| Backend stopped, then *Next page* | failure state with a Retry button | "Cannot reach the server. Is the Spring Boot app running?" | Pass |
+| Backend restarted, then *Retry* | list loads again | "Showing 5 of 15 employees." | Pass |
 
 ---
 
@@ -146,9 +157,34 @@ All files are in `docs/week14/evidence/`.
 | `07-delete-ok.png` | A second employee, whose salary never changed, deleted (`204`) |
 | `08-rollback-api.png` | Forced failure: "An unexpected error occurred", salary still `$43,650.00` |
 | `rollback-sql.txt` | SQL before/after the forced failure: salary and ledger row count unchanged |
+| `12-persisted-after-reload.png` | `NET01` created, page reloaded (`F5`), row still in the list |
+| `13-missing-record.png` | Detail for id 9999: "No employee exists with ID 9999." |
+| `14-network-failure.png` | Backend stopped: "Cannot reach the server. Is the Spring Boot app running?" with Retry |
+| `15-retry-recovered.png` | Backend restarted, Retry clicked: "Showing 5 of 15 employees." |
+| `16-page-clamp.png` | After emptying page 3 of 3 the list lands on page 2 of 2 |
+| `17-duplicate-submit.png` | One bonus applied after three clicks on *Apply change* |
+| `network-log.txt` | Method, URL, status, request body and response body for `GET`/`POST`/`PUT`/`DELETE` through the real forms |
+| `concurrency-sql.txt` | Two parallel `+1000` raises: serialized, ledger matches salary, `drift 0.00` |
+| `pager-clamp.txt` | Page-by-page log of the delete sequence and the final page |
+| `duplicate-submit.txt` | Click count versus request count for create and salary change |
 
 `01`–`07` come from one browser run against the seeded database; `04` and `05`
-use the same employee id so the numbers can be traced row-to-row.
+use the same employee id so the numbers can be traced row-to-row. `12`–`17` are
+later runs; every run that changed data was followed by a reseed of
+`docs/week13/seed.sql`.
+
+The network evidence is a request log written by the browser driver during those
+same form interactions: method, URL, status, request body and response body.
+That is the data the DevTools Network tab shows, kept as text so it can be
+diffed and read without a screenshot. `PUT` and `DELETE` appear there with their
+real payloads (`DELETE` returns `204` with an empty body).
+
+### How the images were produced
+
+Chrome 1600x1000 driven by `playwright-core`, against the running application on
+`http://localhost:8080/`. Scripts are kept outside the repository
+(`%TEMP%\opencode\shots\`); only their output is committed. Nothing in the
+evidence contains a password, a session cookie or a connection string.
 
 ---
 
@@ -163,6 +199,7 @@ use the same employee id so the numbers can be traced row-to-row.
 | D7 | Week 8 leftovers (`pet`, `student`, `course`, `enrollment`, `user`, `app_user`, `user_profile`) still exist in `infoman1_week8` | None — separate tables, never touched | Leave untouched |
 | D8 | INFOMAN1 folder not created yet | Dual-course deliverable incomplete | Copy `schema.sql`, `seed.sql`, `view.sql` and `transaction.sql` |
 | D9 | Resolved in week 13 | — | — |
+| D10 | A pessimistic row lock serializes simultaneous salary changes for the *same* employee | The second request waits a few milliseconds; nothing is lost | Accepted for this short workflow. Optimistic locking (`@Version` + `409` + UI retry) is the alternative if waiting ever matters |
 
 Defects D2 and D3 from the week 13 list are closed by this branch: the ledger
 has an HTTP surface and employee delete is guarded.
@@ -191,6 +228,7 @@ The web application is the shared artefact; the INFOMAN1 folder will reference
 | `test: cover the salary ledger and delete guard` | collection grew to 28 requests / 73 assertions; `reset.sql` also removes test departments; README updated |
 | `feat: browser CRUD for employees and departments` | employee + department forms, per-field errors from `errors[]`, salary-change form, create/update/delete wiring, highlight of the created row |
 | `docs: week14 lecture, checkpoint and evidence` | this file, `lecture.md`, eight evidence images and the rollback transcript, `transaction.sql` |
+| `fix: serialize salary changes and guard double submits` | `findByIdForUpdate` row lock in the salary workflow and delete, `withPending` button guard, page clamp after delete, delete confirmation names the employee, four new evidence files and the updated lecture/checkpoint |
 
 Built and verified after each stage with `.\mvnw.cmd clean package`, a live
 browser run, Newman and SQL checks.

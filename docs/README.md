@@ -62,10 +62,10 @@ next run, which is why it runs **first**.
 
 | File | Contents |
 | --- | --- |
-| `docs/week14/lecture.md` | DTO boundaries, the `@Transactional` workflow, delete guard, browser mutation/validation pattern, error model |
+| `docs/week14/lecture.md` | DTO boundaries, `PUT` vs `PATCH`, the `@Transactional` workflow, row locking, delete guard, button guard, pager clamp, browser mutation/validation pattern, error model |
 | `docs/week14/checkpoint.md` | Requirement → feature → test table, API contract, test log, evidence index, defects, change log |
 | `docs/week14/transaction.sql` | The same two-table workflow at SQL level, ending in `ROLLBACK` (INFOMAN1 companion) |
-| `docs/week14/evidence/` | Browser CRUD, validation, delete guard, rollback screenshot and SQL transcript |
+| `docs/week14/evidence/` | Browser CRUD and validation, delete guard, rollback, reload persistence, 404 detail, network failure/recovery, page clamp, duplicate submit, request log and concurrency transcript |
 
 ## What it proves
 

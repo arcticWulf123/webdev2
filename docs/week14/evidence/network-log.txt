@@ -1,0 +1,68 @@
+Week 14 network evidence
+Captured with playwright-core driving Chrome 1600x1000 against http://localhost:8080/,
+through the real forms. This is the same data the DevTools Network tab shows:
+method, URL, status, request body and response body.
+
+GET http://localhost:8080/api/departments -> 200
+  request : (no body)
+  response: [{"id":7,"name":"Engineering"},{"id":4,"name":"Finance"},{"id":3,"name":"HR"},{"id":1,"name":"IT"},{"id":5,"name":"Marketing"},{"id":2,"name":"Sales"},{"id":6,"name":"Support"}]
+
+GET http://localhost:8080/api/employees?page=0&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"},{"id":2,"empCode":"E6234","firstName":"Rico","lastName":"Jimenez","fullName":"Rico Jimenez","jobTitle":"Sales Manager","salary":131050.00,"hireDate":"2026-08-0
+
+POST http://localhost:8080/api/employees -> 201
+  request : {"empCode":"NET01","firstName":"Network","lastName":"Proof","jobTitle":"Systems Analyst","hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"salary":41000}
+  response: {"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Systems Analyst","salary":41000,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}
+
+GET http://localhost:8080/api/employees?page=0&size=1 -> 200
+  request : (no body)
+  response: {"content":[{"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"}],"empty":false,"first":true,"last":false,"number":0,"numberOfElements":1,"pageable":{"offset":0,"pageNumber":0,"pageSize":1,"paged":true,"sort":{"empty":false,
+
+GET http://localhost:8080/api/employees?page=3&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}],"empty":false,"first":false,"last":true,"number":3,"numberOfElements":1,"pageable":{"offset":15,"pageNumber":3,"pageSize":5,"paged":true,"sort":{"empty":false
+
+GET http://localhost:8080/api/departments -> 200
+  request : (no body)
+  response: [{"id":7,"name":"Engineering"},{"id":4,"name":"Finance"},{"id":3,"name":"HR"},{"id":1,"name":"IT"},{"id":5,"name":"Marketing"},{"id":2,"name":"Sales"},{"id":6,"name":"Support"}]
+
+GET http://localhost:8080/api/employees?page=0&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"},{"id":2,"empCode":"E6234","firstName":"Rico","lastName":"Jimenez","fullName":"Rico Jimenez","jobTitle":"Sales Manager","salary":131050.00,"hireDate":"2026-08-0
+
+GET http://localhost:8080/api/employees?page=1&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":6,"empCode":"E9042","firstName":"Isabel","lastName":"Cruz","fullName":"Isabel Cruz","jobTitle":"HR Specialist","salary":35300.00,"hireDate":"2019-02-26","status":"ACTIVE","departmentId":3,"departmentName":"HR"},{"id":7,"empCode":"E2322","firstName":"Marisol","lastName":"Dela Cruz","fullName":"Marisol Dela Cruz","jobTitle":"Financial Analyst","salary":57150.00,"hireDate":"2016-06-
+
+GET http://localhost:8080/api/employees?page=2&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":11,"empCode":"E5706","firstName":"Elena","lastName":"Navarro","fullName":"Elena Navarro","jobTitle":"Support Lead","salary":59750.00,"hireDate":"2019-01-24","status":"ACTIVE","departmentId":6,"departmentName":"Support"},{"id":12,"empCode":"E9032","firstName":"Leo","lastName":"Tolentino","fullName":"Leo Tolentino","jobTitle":"Support Specialist","salary":40500.00,"hireDate":"2019-
+
+GET http://localhost:8080/api/employees?page=3&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}],"empty":false,"first":false,"last":true,"number":3,"numberOfElements":1,"pageable":{"offset":15,"pageNumber":3,"pageSize":5,"paged":true,"sort":{"empty":false
+
+GET http://localhost:8080/api/employees/9999 -> 404
+  request : (no body)
+  response: {"status":404,"message":"Employee not found with id: 9999","errors":null,"timestamp":"2026-12-07T03:27:45.101387800Z"}
+
+GET http://localhost:8080/api/employees/16 -> 200
+  request : (no body)
+  response: {"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}
+
+PUT http://localhost:8080/api/employees/16 -> 200
+  request : {"empCode":"NET01","firstName":"Network","lastName":"Proof","jobTitle":"Senior Systems Analyst","hireDate":"2024-05-06","status":"ACTIVE","departmentId":6}
+  response: {"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Senior Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}
+
+GET http://localhost:8080/api/employees?page=3&size=5 -> 200
+  request : (no body)
+  response: {"content":[{"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Senior Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}],"empty":false,"first":false,"last":true,"number":3,"numberOfElements":1,"pageable":{"offset":15,"pageNumber":3,"pageSize":5,"paged":true,"sort":{"empty
+
+GET http://localhost:8080/api/employees/16 -> 200
+  request : (no body)
+  response: {"id":16,"empCode":"NET01","firstName":"Network","lastName":"Proof","fullName":"Network Proof","jobTitle":"Senior Systems Analyst","salary":41000.00,"hireDate":"2024-05-06","status":"ACTIVE","departmentId":6,"departmentName":"Support"}
+
+DELETE http://localhost:8080/api/employees/16 -> 204
+  request : (no body)
+  response: (empty)
