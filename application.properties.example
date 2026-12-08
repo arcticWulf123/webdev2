@@ -5,10 +5,21 @@ DB_URL=jdbc:mysql://127.0.0.1:3307/infoman1_week8?useSSL=false&allowPublicKeyRet
 DB_USER=CHANGE_ME
 DB_PASSWORD=CHANGE_ME
 
-# PowerShell example:
+# PowerShell example (normal run: the restricted runtime account, not root):
 #   $env:DB_URL="jdbc:mysql://127.0.0.1:3307/infoman1_week8?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-#   $env:DB_USER="root"
-#   $env:DB_PASSWORD="your-password"
+#   $env:DB_USER="hr_app"
+#   $env:DB_PASSWORD="the-runtime-password"
 #   .\mvnw.cmd spring-boot:run
 #
+# Behind HTTPS, also set:
+#   $env:SESSION_COOKIE_SECURE="true"
+#
+# One-off test-user provisioning (maintainer credentials; never the runtime
+# account, because the runtime account may only SELECT from auth_user):
+#   $env:DB_USER="root"
+#   $env:PROVISION_READER_PASSWORD="a-local-test-password"
+#   $env:PROVISION_MANAGER_PASSWORD="a-local-test-password"
+#   java -jar target\taskmanager-0.0.1-SNAPSHOT.jar --spring.profiles.active=provision
+#
 # The schema itself comes from docs/week13/schema.sql, then seed.sql, then view.sql.
+# Week 15 adds docs/week15/schema_security.sql (the auth_user table and its grant).
