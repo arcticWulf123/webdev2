@@ -271,3 +271,47 @@ button { font: inherit; cursor: pointer; }
 }
 .row-actions { display: flex; gap: .25rem; }
 .danger-text { color: var(--danger); }
+
+/* ---------- authentication (Week 15) ---------- */
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.user-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.user-chip {
+  font-size: .8rem;
+  color: var(--muted);
+  background: #eef2f7;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .25rem .65rem;
+}
+.user-bar button,
+.login-form button {
+  padding: .45rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+.login-form button {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.login-panel {
+  max-width: 420px;
+  margin: 2rem auto;
+}
+.login-form { gap: .85rem; }
+

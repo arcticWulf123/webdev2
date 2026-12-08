@@ -23,11 +23,24 @@ function networkError() {
   return new ApiError("Cannot reach the server. Is the Spring Boot app running?", 0);
 }
 
+// A 401 means the session is gone or expired. Tell app.js so it can show the
+// sign-in form instead of leaving the user staring at an error.
+function notifyUnauthorized(status) {
+  if (status === 401) {
+    window.dispatchEvent(new Event("auth:expired"));
+  }
+}
+
+function csrfHeaders() {
+  return window.auth?.csrfHeaders?.() ?? {};
+}
+
 async function getJson(path) {
   let response;
 
   try {
     response = await fetch(`${API_BASE}${path}`, {
+      credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
   } catch {
@@ -37,22 +50,26 @@ async function getJson(path) {
 
   if (!response.ok) {
     const body = await readJson(response);
+    notifyUnauthorized(response.status);
     throw new ApiError(body?.message || `Request failed (${response.status})`, response.status);
   }
 
   return response.json();
 }
 
-// One helper for every mutation: same error shape, same 204 handling.
+// One helper for every mutation: same error shape, same 204 handling, and the
+// CSRF header on every non-GET request.
 async function sendJson(method, path, body) {
   let response;
 
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
+      credentials: "same-origin",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...csrfHeaders(),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -65,6 +82,7 @@ async function sendJson(method, path, body) {
   const payload = await readJson(response);
 
   if (!response.ok) {
+    notifyUnauthorized(response.status);
     const error = new ApiError(
       payload?.message || `Request failed (${response.status})`,
       response.status,

@@ -4,6 +4,7 @@
   const PAGE_SIZE = 5;
 
   const state = {
+    user: null,
     page: 0,
     totalPages: 1,
     departmentId: "",
@@ -60,6 +61,17 @@
     departmentSubmit: document.querySelector("#department-submit"),
     departmentCancel: document.querySelector("#department-cancel"),
     departmentList: document.querySelector("#department-list"),
+
+    loginView: document.querySelector("#login-view"),
+    appView: document.querySelector("#app-view"),
+    userBar: document.querySelector("#user-bar"),
+    currentUser: document.querySelector("#current-user"),
+    logout: document.querySelector("#logout"),
+    loginForm: document.querySelector("#login-form"),
+    loginUsername: document.querySelector("#login-username"),
+    loginPassword: document.querySelector("#login-password"),
+    loginSubmit: document.querySelector("#login-submit"),
+    loginStatus: document.querySelector("#login-status"),
   };
 
   // Field name in the API response -> the element that shows the message.
@@ -110,6 +122,42 @@
   function describe(error) {
     if (error instanceof ApiError) return error.message;
     return `Unexpected response: ${error.message}`;
+  }
+
+  function isManager() {
+    return state.user?.role === "MANAGER";
+  }
+
+  // Hiding controls is UX, not security. A reader calling the same endpoint
+  // directly still receives 403 from the backend.
+  function applyRole() {
+    document.querySelectorAll("[data-manager-only]").forEach((element) => {
+      element.hidden = !isManager();
+    });
+  }
+
+  function showLogin(message) {
+    state.user = null;
+    els.appView.hidden = true;
+    els.loginView.hidden = false;
+    els.userBar.hidden = true;
+    els.loginPassword.value = "";
+    if (message) setStatus(els.loginStatus, message, "error");
+  }
+
+  function showApp(user) {
+    state.user = user;
+    els.loginView.hidden = true;
+    els.appView.hidden = false;
+    els.userBar.hidden = false;
+    els.currentUser.textContent = `${user.username} · ${user.role}`;
+    setStatus(els.loginStatus, "", "info");
+    applyRole();
+  }
+
+  async function loadWorkspace() {
+    await loadDepartments();
+    await loadEmployees();
   }
 
   /**
@@ -337,8 +385,8 @@
       renderDetail(employee);
       state.detailEmployeeId = employee.id;
       state.selectedEmployee = employee;
-      els.editEmployee.hidden = false;
-      els.salaryForm.hidden = false;
+      els.editEmployee.hidden = !isManager();
+      els.salaryForm.hidden = !isManager();
       setStatus(els.detailStatus, "", "info");
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
@@ -682,6 +730,76 @@
     loadEmployee(raw);
   });
 
-  loadEmployees();
-  loadDepartments();
+  /* ---------- authentication ---------- */
+
+  els.loginForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    withPending(els.loginSubmit, async () => {
+      setStatus(els.loginStatus, "Signing in…", "loading");
+
+      try {
+        const user = await window.auth.login(
+          els.loginUsername.value.trim(),
+          els.loginPassword.value,
+        );
+
+        els.loginPassword.value = "";
+        showApp(user);
+        await loadWorkspace();
+      } catch (error) {
+        const message = error.status === 401
+          ? "Invalid username or password."
+          : describe(error);
+        setStatus(els.loginStatus, message, "error");
+        els.loginPassword.value = "";
+        els.loginPassword.focus();
+      }
+    });
+  });
+
+  els.logout.addEventListener("click", () => {
+    withPending(els.logout, async () => {
+      try {
+        await window.auth.logout();
+      } catch {
+        // Even if the request fails, fall back to the signed-out screen.
+      }
+
+      clearDetail();
+      els.rows.replaceChildren();
+      els.table.hidden = true;
+      setListStatus("", "info");
+      showLogin("You have been signed out.");
+    });
+  });
+
+  // Any API call that returns 401 (for example after the 30-minute timeout)
+  // lands here, so the user sees a sign-in prompt instead of a JSON parse error.
+  window.addEventListener("auth:expired", () => {
+    if (els.appView.hidden) return;
+    clearDetail();
+    showLogin("Your session has expired. Please sign in again.");
+  });
+
+  /* ---------- bootstrap ---------- */
+
+  async function init() {
+    try {
+      await window.auth.loadCsrf();
+      const user = await window.auth.me();
+
+      if (!user) {
+        showLogin();
+        return;
+      }
+
+      showApp(user);
+      await loadWorkspace();
+    } catch (error) {
+      showLogin(describe(error));
+    }
+  }
+
+  init();
 })();
