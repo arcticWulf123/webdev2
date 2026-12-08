@@ -1,0 +1,118 @@
+﻿================================================================================
+WEBDEV2 Week 15 - security matrix (executed, not hand-written)
+Generated : 2026-12-08 23:31:35 +08:00
+Server    : Spring Boot 4.1.1 on http://127.0.0.1:8081
+Runtime DB: MySQL 9.7.2, app connects as hr_app@localhost (not root), ddl-auto=validate
+Accounts  : reader (READER), manager (MANAGER) - fictional local test users
+Redaction : no password, session id or CSRF token is printed anywhere below.
+================================================================================
+
+Baseline (department/employee/salary_changes):
+  7/15/20
+
+--- SETUP: CSRF bootstrap (anonymous) ---------------------------------------
+GET /api/auth/csrf
+  status : 200
+  header : X-CSRF-TOKEN
+  token  : <received; value intentionally not printed>
+
+--- CASE 1: anonymous protected read is rejected ---------------------------
+GET /api/employees
+  session: none
+  status : 401
+  body   : {"status":401,"message":"Authentication required"}
+  database: unchanged (read denied before any query runs)
+
+--- CASE 2: valid login succeeds -------------------------------------------
+POST /api/auth/login
+  body   : {"username":"reader","password":"<redacted>"}
+  CSRF   : valid token from GET /api/auth/csrf
+  status : 200
+  body   : {"username":"reader","role":"READER"}
+  cookie : Set-Cookie: JSESSIONID=<redacted>; Path=/; HttpOnly; SameSite=Lax
+GET /api/auth/me (reader session)
+  status : 200
+  body   : {"username":"reader","role":"READER"}
+
+POST /api/auth/login
+  body   : {"username":"manager","password":"<redacted>"}
+  CSRF   : valid token from GET /api/auth/csrf
+  status : 200
+  body   : {"username":"manager","role":"MANAGER"}
+
+--- CASE 3: wrong password is rejected -------------------------------------
+POST /api/auth/login
+  body   : {"username":"reader","password":"<redacted, wrong>"}
+  CSRF   : valid token (so this is not a CSRF failure)
+  status : 401
+  body   : {"status":401,"message":"Invalid username or password","errors":null,"timestamp":"2026-12-08T15:31:37.019219200Z"}
+GET /api/auth/me (failed login session)
+  status : 401
+  body   : {"status":401,"message":"Authentication required"}
+
+--- CASE 4: READER can read ------------------------------------------------
+GET /api/employees?page=0&size=3     -> 200  {"content":[{"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"},{"id":2,"empCode":"E6234","firstName":"Rico","lastName":"Jimenez","fullName":"Rico Jimenez","jobTitle":"Sales Manager","salary":131050.00,"hireDate":"2026-08-03","status":"ACTIVE","departmentId":2,"departmentName":"Sales"},{"id":3,"empCode":"E9233","firstName":"Mavis","lastName":"Santos","fullName":"Mavis Santos","jobTitle":"Account Manager","salary":47400.00,"hireDate":"2020-12-27","status":"ACTIVE","departmentId":2,"departmentName":"Sales"}],"empty":false,"first":true,"last":false,"number":0,"numberOfElements":3,"pageable":{"offset":0,"pageNumber":0,"pageSize":3,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":3,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":15,"totalPages":5}
+GET /api/employees/1                 -> 200 {"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"}
+GET /api/departments                 -> 200  [{"id":7,"name":"Engineering"},{"id":4,"name":"Finance"},{"id":3,"name":"HR"},{"id":1,"name":"IT"},{"id":5,"name":"Marketing"},{"id":2,"name":"Sales"},{"id":6,"name":"Support"}]
+GET /api/employees/1/salary-changes  -> 200 [{"id":1,"employeeId":1,"amountChange":107500.00,"reason":"HIRE","changedAt":"2022-05-20T09:00:00Z","currentSalary":107500.00}]
+
+--- CASE 5: READER cannot mutate (valid CSRF context) ----------------------
+POST   /api/departments                        -> 403  {"status":403,"message":"You do not have permission to perform this action","errors":null,"timestamp":"2026-12-08T15:31:37.603971900Z"}
+PUT    /api/employees/1                        -> 403  {"status":403,"message":"You do not have permission to perform this action","errors":null,"timestamp":"2026-12-08T15:31:37.684940Z"}
+DELETE /api/employees/1                        -> 403  {"status":403,"message":"You do not have permission to perform this action","errors":null,"timestamp":"2026-12-08T15:31:37.752855400Z"}
+POST   /api/employees/1/salary-changes         -> 403  {"status":403,"message":"You do not have permission to perform this action","errors":null,"timestamp":"2026-12-08T15:31:37.821720700Z"}
+  counts before: 7/15/20
+  counts after : 7/15/20
+  note: every request carried a valid session cookie and a valid CSRF token.
+        The denial is the role check, not CSRF.
+
+--- CASE 6: MANAGER can mutate (valid CSRF context) ------------------------
+Department create / rename / delete:
+POST   /api/departments                        -> 201  {"id":27,"name":"Week15 Evidence Dept"}
+PUT    /api/departments/27                    -> 200  {"id":27,"name":"Week15 Evidence Dept v2"}
+DELETE /api/departments/27                    -> 204  
+
+Employee A create / update / delete (only the opening HIRE row, so deletable):
+POST   /api/employees                          -> 201  {"id":19,"empCode":"W15A","firstName":"Test","lastName":"Alpha","fullName":"Test Alpha","jobTitle":"QA Analyst","salary":40000.00,"hireDate":"2024-01-15","status":"ACTIVE","departmentId":1,"departmentName":"IT"}
+PUT    /api/employees/19                       -> 200  {"id":19,"empCode":"W15A","firstName":"Test","lastName":"Alpha","fullName":"Test Alpha","jobTitle":"Senior QA Analyst","salary":40000.00,"hireDate":"2024-01-15","status":"ON_LEAVE","departmentId":1,"departmentName":"IT"}
+DELETE /api/employees/19                       -> 204  
+
+Employee B create / salary change / guarded delete (history is protected):
+POST   /api/employees                          -> 201  {"id":20,"empCode":"W15B","firstName":"Test","lastName":"Beta","fullName":"Test Beta","jobTitle":"Data Clerk","salary":40000.00,"hireDate":"2024-02-01","status":"ACTIVE","departmentId":1,"departmentName":"IT"}
+POST   /api/employees/20/salary-changes        -> 201  {"id":27,"employeeId":20,"amountChange":1500.00,"reason":"RAISE","changedAt":"2026-12-08T15:31:38.699495300Z","currentSalary":41500.00}
+DELETE /api/employees/20                       -> 409  {"status":409,"message":"Employee 20 has salary history after hiring and cannot be deleted","errors":null,"timestamp":"2026-12-08T15:31:38.804924300Z"}
+  note: DELETE is authorized for MANAGER, yet the business rule still returns
+        409 once a real salary change exists. Authorization does not replace
+        business rules.
+
+Maintainer cleanup of Employee B (ledger first, then the employee row):
+  deleted employee id 20 and its ledger rows
+  counts now: 7/15/20  (baseline: 7/15/20)
+
+--- CASE 7: missing and invalid CSRF with a valid MANAGER session ----------
+POST /api/departments  (no CSRF header)        -> 403  {"status":403,"message":"Missing or invalid CSRF token"}
+POST /api/departments  (invalid CSRF token)    -> 403  {"status":403,"message":"Missing or invalid CSRF token"}
+  counts before: 7/15/20
+  counts after : 7/15/20
+  note: both requests had a valid MANAGER session, so the 403 is CSRF, not role.
+
+--- CASE 8: logout invalidates the session --------------------------------
+POST   /api/auth/logout                        -> 204
+GET    /api/employees  (same old cookie)       -> 401  {"status":401,"message":"Authentication required"}
+GET    /api/auth/me    (same old cookie)       -> 401  {"status":401,"message":"Authentication required"}
+
+--- Secret exposure checks --------------------------------------------------
+login/me/list/detail bodies containing 'password' or a BCrypt hash: 0
+provisioned hash prefix observed in SQL (maintainer check): $2a$, length 60
+
+--- Final database state ----------------------------------------------------
+  counts          : 7/15/20
+  baseline        : 7/15/20
+  view integrity  : 15 rows, total drift 0.00, payroll 1131000.00
+  baseline intact : True
+
+Legend:
+  401 = not authenticated (no session, wrong password, logged out)
+  403 = authenticated but not allowed, or CSRF token missing/invalid
+  The message field distinguishes the two 403 causes.
+
