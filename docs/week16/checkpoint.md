@@ -190,8 +190,10 @@ transaction, runtime/report privilege denials, and a cross-layer defect
 diagnosis (D16's `?page`/`?sort` investigation plus a real database-side
 failure) — is in the INFOMAN1 repository:
 
-- INFOMAN1 `week16/`: `lecture.md`, `test_matrix.md`, `verification.sql`,
-  `defects.md`, `checkpoint.md`, `evidence/`
+- INFOMAN1 `week16/`:
+  <https://github.com/arcticWulf123/infoman1/tree/main/week16> —
+  `lecture.md`, `test_matrix.md`, `verification.sql`, `defects.md`,
+  `checkpoint.md`, `evidence/`
 - Shared artefacts: `docs/week13/schema.sql`, `docs/week13/view.sql`,
   `docs/week16/test_seed.sql`
 - WEBDEV2 branch URL recorded in the INFOMAN1 checkpoint:
