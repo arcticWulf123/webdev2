@@ -1,0 +1,77 @@
+[
+  {
+    "case": "anonymous sees only the sign-in form",
+    "passed": true,
+    "detail": "login panel visible, app view hidden"
+  },
+  {
+    "case": "manager signs in and sees the first page",
+    "passed": true,
+    "detail": "manager · MANAGER"
+  },
+  {
+    "case": "page 1 shows five of eight seeded employees",
+    "passed": true,
+    "detail": "5 rows, \"Showing 5 of 8 employees.\""
+  },
+  {
+    "case": "pager reports two pages with Previous disabled",
+    "passed": true,
+    "detail": "Page 1 of 2"
+  },
+  {
+    "case": "Next shows the remaining three employees",
+    "passed": true,
+    "detail": "3 rows, Next disabled"
+  },
+  {
+    "case": "Previous returns to page 1",
+    "passed": true,
+    "detail": "5 rows"
+  },
+  {
+    "case": "Marketing filter shows the empty state and hides the table",
+    "passed": true,
+    "detail": "No employees match this department."
+  },
+  {
+    "case": "invalid create shows per-field server messages and adds no row",
+    "passed": true,
+    "detail": "empCode=\"empCode must be 3 to 5 characters\" hireDate=\"hireDate cannot be in the future\""
+  },
+  {
+    "case": "valid create commits the employee and reveals its row",
+    "passed": true,
+    "detail": "Employee W16UI created with ID 9."
+  },
+  {
+    "case": "detail shows the committed values",
+    "passed": true,
+    "detail": "W16UI / Engineering / $4,321.00"
+  },
+  {
+    "case": "delete removes the employee and its opening HIRE row",
+    "passed": true,
+    "detail": "Employee Browser Check (W16UI) deleted."
+  },
+  {
+    "case": "salary change updates the detail and reports the new salary",
+    "passed": true,
+    "detail": "RAISE applied. Salary is now $7,600.00."
+  },
+  {
+    "case": "employee with post-hire history survives the delete attempt",
+    "passed": true,
+    "detail": "row 1 still present after reload"
+  },
+  {
+    "case": "reader can read but sees no mutation controls",
+    "passed": true,
+    "detail": "manage section, edit button and salary form are hidden"
+  },
+  {
+    "case": "expired session on a write shows the sign-in form, not a CSRF error",
+    "passed": true,
+    "detail": "Your session has expired. Please sign in again."
+  }
+]

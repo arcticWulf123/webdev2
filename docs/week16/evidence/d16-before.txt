@@ -1,0 +1,15 @@
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+
+Observed: with the shipped profile, every statement was printed, for example
+  Hibernate:
+      insert
+      into
+          employee
+          (created_at, department_id, ...)
+      values
+          (?, ?, ...)
+A dev-profile file did not exist, so there was no way to turn it off except
+editing the shipped file.
+
+Source: git show HEAD:src/main/resources/application.properties

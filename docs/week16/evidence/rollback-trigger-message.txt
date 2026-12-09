@@ -1,0 +1,1 @@
+2026-12-09T19:30:47.556+08:00  WARN 6704 --- [finals-hr-catalog] [           main] org.hibernate.orm.jdbc.error             : week16 forced failure after employee insert; employee_rows=1

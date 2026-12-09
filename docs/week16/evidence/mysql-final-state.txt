@@ -1,0 +1,11 @@
+Counts read as webdev2_test (runtime account):
+departments	employees	ledger_rows	left_over_test_rows
+6	8	12	0
+
+Drift read as webdev2_report (report account):
+view_rows	drift_rows
+8	0
+
+The browser run adds one RAISE row to employee 1, which is why ledger_rows is 12
+instead of the seed's 11. drift_rows stays 0, so the cached salary still matches
+the ledger sum. left_over_test_rows is 0: the rollback test leaves nothing behind.

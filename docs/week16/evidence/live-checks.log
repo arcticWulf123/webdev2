@@ -1,0 +1,6 @@
+# D17 - anonymous POST, no session and no CSRF token
+HTTP 401 body: {"status":401,"message":"Authentication required"}
+# D16 - SQL statement lines written by the shipped profile during this session
+Hibernate log lines: 0
+# D16 - the same app started with --spring.profiles.active=dev
+Dev-profile Hibernate log lines after one list request: 8
