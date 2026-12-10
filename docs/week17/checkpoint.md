@@ -1,4 +1,4 @@
-# Week 17 checkpoint - F5: release, documentation and handoff
+﻿# Week 17 checkpoint - F5: release, documentation and handoff
 
 - **Repository:** <https://github.com/arcticWulf123/webdev2>
 - **Branch:** `week17`, created from `week16` (`dc0fea5`)
@@ -221,9 +221,9 @@ restored database.
 
 | Commit | Change |
 | --- | --- |
-| `<code commit>` | health endpoint, database-refusal `409`, tests, release bundle and rehearsal scripts |
-| `<docs commit>` | setup, API, user guide, UAT, lecture and evidence |
-| `<checkpoint commit>` | this checkpoint and reciprocal links |
+| `c35b1d7` | health endpoint, database-refusal `409`, tests, example configuration |
+| `31202ca` | release bundle, setup scripts, API/user guide, UAT, lecture and evidence |
+| this commit | checkpoint update and reciprocal links |
 
 The final branch head is recorded in the commit that adds this checkpoint.
 No force-push was used. Earlier week branches are preserved.
