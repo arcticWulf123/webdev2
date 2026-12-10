@@ -247,6 +247,17 @@ class EmployeeApiSecurityTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
+    /* ---------- release health check ---------- */
+
+    @Test
+    @DisplayName("health is public and reports the database dependency")
+    void healthIsPublicAndChecksTheDatabase() throws Exception {
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.database").value("UP"));
+    }
+
     /* ---------- real login ---------- */
 
     @Test

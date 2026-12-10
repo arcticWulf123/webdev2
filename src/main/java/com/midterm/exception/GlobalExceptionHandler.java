@@ -1,10 +1,13 @@
 package com.midterm.exception;
 
+import java.sql.SQLException;
 import java.util.List;
+import java.util.UUID;
 
 import com.midterm.dto.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
@@ -95,6 +98,36 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 "Duplicate value: a department with that name or an employee with that code already exists",
+                null);
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    /**
+     * Any other database refusal (a user-defined SIGNAL, a deadlock, a lock
+     * timeout, a dropped connection) is a DataAccessException but is NOT a
+     * DataIntegrityViolationException. Without this handler those reach the
+     * catch-all and become an opaque 500 even though the transaction did roll
+     * back correctly.
+     *
+     * <p>Spring chooses the most specific handler, so duplicates/FK/CHECK keep
+     * the clearer 409 above; this is the fallback for the rest of the family.
+     * The client gets a safe 409 and a reference id; the SQLSTATE and cause are
+     * logged for support. No SQL text, table name or constraint name is returned.
+     */
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse> handleDataAccess(DataAccessException ex) {
+        String sqlState = ex.getMostSpecificCause() instanceof SQLException sql
+                ? sql.getSQLState()
+                : "unknown";
+        String reference = UUID.randomUUID().toString();
+
+        log.error("Database rejected a change (sqlState={}, ref={})",
+                sqlState, reference, ex);
+
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "The database rejected this change; nothing was saved. Reference " + reference,
                 null);
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);

@@ -74,3 +74,16 @@ next run, which is why it runs **first**.
 | 1. Departments | POST (201 + Location), GET list, GET by id, PUT, duplicate name (409), missing id (404) |
 | 2. Employees | POST (201 + opening HIRE ledger entry), paginated list with `page/size/sort`, filter by `departmentId`, GET by id, PUT (salary not editable), GET salary history, POST salary change (201), unknown employee (404), deduction below zero (409), zero amount (400), manual HIRE (400), delete with history (409), invalid salary (400), invalid employee code (400), future hire date (400), missing id (404), delete guarded department (409) |
 | 3. Cleanup | DELETE two employees that only have the opening HIRE row (204), GET deleted employee (404) |
+
+## Week 17 documents
+
+| File | Contents |
+| --- | --- |
+| `docs/week17/setup.md` | reproducible release install, app start, smoke test, backup/restore commands |
+| `docs/week17/api.md` | full API reference including `/health`, roles, CSRF, errors and the `409` database-refusal contract |
+| `docs/week17/user_guide.md` | task-based guide for readers and managers |
+| `docs/week17/uat.md` | six executed UAT scenarios with expected/actual, evidence and limitations |
+| `docs/week17/lecture.md` | release engineering, least privilege, backup/sanitize/restore and UAT theory |
+| `docs/week17/checkpoint.md` | requirement -> feature -> test map, versions, evidence index and change log |
+| `docs/week17/release/` | the `wk17-1` schema, seed, view, migration and sanitized grants |
+| `docs/week17/evidence/` | browser screenshots/results, DB checks, dump inspection and restore transcripts |

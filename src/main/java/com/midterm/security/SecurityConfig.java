@@ -26,6 +26,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
  *
  * <pre>
  * public   /                     the static page (it decides what to show)
+ * public   /health               process + database liveness, no internals
  * public   /api/auth/csrf        hands out the CSRF token
  * public   /api/auth/login       verifies credentials
  * auth     /api/auth/me          who am I
@@ -55,7 +56,7 @@ public class SecurityConfig {
                 // a common source of "works in Postman, 403 in the browser".
                 .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/favicon.ico", "/error").permitAll()
+                .requestMatchers("/", "/index.html", "/favicon.ico", "/error", "/health").permitAll()
                 .requestMatchers("/css/**", "/js/**").permitAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/login").permitAll()
                 .requestMatchers("/api/**").authenticated()

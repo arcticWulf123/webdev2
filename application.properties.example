@@ -21,5 +21,9 @@ DB_PASSWORD=CHANGE_ME
 #   $env:PROVISION_MANAGER_PASSWORD="a-local-test-password"
 #   java -jar target\taskmanager-0.0.1-SNAPSHOT.jar --spring.profiles.active=provision
 #
-# The schema itself comes from docs/week13/schema.sql, then seed.sql, then view.sql.
-# Week 15 adds docs/week15/schema_security.sql (the auth_user table and its grant).
+# The Week 17 release is installed from docs/week17/release/ in this order:
+#   schema.sql, migrations/001_..., seed.sql, views.sql, access_control.sql
+# See docs/week17/setup.md. The runtime account is not root and has no DDL.
+#
+# Earlier schema sources: docs/week13/schema.sql, docs/week13/seed.sql,
+# docs/week13/view.sql, docs/week15/schema_security.sql.
