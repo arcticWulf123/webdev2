@@ -1,0 +1,92 @@
+[
+  {
+    "case": "anonymous API call is rejected with 401",
+    "passed": true,
+    "detail": "GET /api/employees -> 401"
+  },
+  {
+    "case": "public health check reports process and database UP",
+    "passed": true,
+    "detail": "GET /health -> 200 {\"status\":\"UP\",\"database\":\"UP\"}"
+  },
+  {
+    "case": "anonymous visitor sees only the sign-in form",
+    "passed": true,
+    "detail": "login panel visible, app view hidden"
+  },
+  {
+    "case": "wrong password is rejected without opening the app",
+    "passed": true,
+    "detail": "Invalid username or password."
+  },
+  {
+    "case": "manager signs in and sees the release seed",
+    "passed": true,
+    "detail": "manager · MANAGER / Showing 5 of 8 employees."
+  },
+  {
+    "case": "pagination shows 5 + 3 across two pages",
+    "passed": true,
+    "detail": "3 rows on page 2, Next disabled"
+  },
+  {
+    "case": "department report filter narrows the list to Engineering",
+    "passed": true,
+    "detail": "Showing 3 of 3 employees."
+  },
+  {
+    "case": "empty department shows the empty report state",
+    "passed": true,
+    "detail": "No employees match this department."
+  },
+  {
+    "case": "authorized create commits a new employee",
+    "passed": true,
+    "detail": "Employee W17A created with ID 9."
+  },
+  {
+    "case": "read shows the committed release-safe values",
+    "passed": true,
+    "detail": "W17A / Engineering / $4,321.00"
+  },
+  {
+    "case": "authorized update changes the employee and the detail view",
+    "passed": true,
+    "detail": "ReleaseUpdated Candidate / Verifier II"
+  },
+  {
+    "case": "salary change writes the ledger and updates the cached salary",
+    "passed": true,
+    "detail": "RAISE applied. Salary is now $4,421.00."
+  },
+  {
+    "case": "authorized delete removes the employee with only a HIRE row",
+    "passed": true,
+    "detail": "Employee Delete Me (W17B) deleted."
+  },
+  {
+    "case": "forced post-write failure answers 409 with a support reference",
+    "passed": true,
+    "detail": "POST /api/employees -> 409 {\"status\":409,\"message\":\"The database rejected this change; nothing was saved. Reference 6bf764e6-ce93-4994-8e73-cfe084b518b0\",\"errors\":null,\"timestamp\":\"2026-12-09T12:35:40.357792500Z\"}"
+  },
+  {
+    "case": "rollback leaves no partial employee row behind",
+    "passed": true,
+    "detail": "list status: Showing 5 of 9 employees."
+  },
+  {
+    "case": "reader sees no mutation controls in the UI",
+    "passed": true,
+    "detail": "manage section, edit button and salary form are hidden"
+  },
+  {
+    "case": "reader's direct write is denied with 403",
+    "passed": true,
+    "detail": "POST /api/employees as reader -> 403 {\"status\":403,\"message\":\"You do not have permission to perform this action\",\"errors\":null,\"timestamp\":\"2026-12-09T12:35:41.279624800Z\"}"
+  },
+  {
+    "case": "logout ends the session and later reads are 401",
+    "passed": true,
+    "detail": "GET /api/employees after logout -> 401"
+  }
+]
