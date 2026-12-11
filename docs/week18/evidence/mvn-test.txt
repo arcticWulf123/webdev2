@@ -1,0 +1,10 @@
+﻿# JUnit transcript - finals branch - 2026-12-11 16:32
+[INFO] Building  0.0.1-SNAPSHOT
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 28.62 s -- in com.midterm.api.EmployeeApiSecurityTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.120 s -- in com.midterm.exception.GlobalExceptionHandlerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.55 s -- in com.midterm.integration.EmployeeTransactionMySqlTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.091 s -- in com.midterm.service.EmployeeServiceTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  48.715 s
+[INFO] Finished at: 2026-12-11T16:31:45+08:00
