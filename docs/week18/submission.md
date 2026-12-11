@@ -54,23 +54,23 @@ in the video applies unchanged.
 
 | Time | Part | Chapter |
 | --- | --- | --- |
-| TBD | A | Identity, requirements, repository and topology |
-| TBD | A | Architecture trace: one request through all three layers |
-| TBD | A | Sign in and authenticated CRUD for employees and departments |
-| TBD | A | Negative and security cases: `400`, `404`, `409`, `401`, `403`, CSRF |
-| TBD | A | Atomic salary workflow and a forced failure after the first write |
-| TBD | A | Tests, release check and restart persistence |
-| TBD | A | Contribution, design tradeoff, root cause and limitations |
-| TBD | B | Database model, keys, constraints and the salary invariant |
-| TBD | B | Join view and department report, drift 0.00 |
-| TBD | B | Savepoint: partial rollback versus full rollback |
-| TBD | B | Least privilege: grants and `ERROR 1142` denials |
-| TBD | B | Backup, sanitized dump and restore into an empty target |
-| TBD | B | Handoff checklist and limitations |
+| 00:00 | A | Identity, requirements, repository and topology |
+| 01:30 | A | Architecture trace: one request through all three layers |
+| 03:30 | A | Sign in and authenticated CRUD for employees and departments |
+| 06:00 | A | Negative and security cases: `400`, `404`, `409`, `401`, `403`, CSRF |
+| 08:00 | A | Atomic salary workflow and a forced failure after the first write |
+| 09:30 | A | Tests, release check and restart persistence |
+| 10:30 | A | Contribution, design tradeoff, root cause and limitations |
+| 11:00 | B | Database model, keys, constraints and the salary invariant |
+| 12:30 | B | Join view and department report, drift 0.00 |
+| 13:30 | B | Savepoint: partial rollback versus full rollback |
+| 14:45 | B | Least privilege: grants and `ERROR 1142` denials |
+| 16:00 | B | Backup, sanitized dump and restore into an empty target |
+| 17:00 | B | Handoff checklist and limitations |
 
-`TBD` placeholders are replaced with the published times once the description is
-final. Playback was checked signed out in a private window; the video is unlisted,
-not private.
+Total length 17:36. The marks are approximate chapter starts for a 17:36 cut, so a
+chapter may begin a few seconds before or after its mark. Playback was checked
+signed out in a private window; the video is unlisted, not private.
 
 ---
 
